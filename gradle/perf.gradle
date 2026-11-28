@@ -1,0 +1,201 @@
+// Performance tooling, applied from build.gradle (`apply from: 'gradle/perf.gradle'`).
+// Dev and CI only: nothing here is packaged into a Plugin Hub build.
+//
+//   ./gradlew run                 dev client; the perf monitor is on (see PerfMonitorPlugin)
+//   ./gradlew runLowEnd           the same client squeezed onto a weak PC
+//   ./gradlew perfTest            only the *PerfTest budget tests, headroom 1 (quiet machine)
+//   ./gradlew perfReport          worst offenders, saved per commit, regressions vs the last commit
+//
+// Budgets (PerfBudget) are overridable on any of them:
+//   -PperfClientAvgMs=2 -PperfClientMaxMs=8 -PperfOverlayP95Ms=1 -PperfEdtStallMs=150 -PperfHeadroom=2
+// Low-end shape:
+//   -PlowEndCpus=2 -PlowEndHeap=768m
+
+def perfDir = layout.projectDirectory.dir('.perf').asFile
+
+// The perf kit's test classes log with lombok's @Slf4j; the core build only
+// gives lombok to main, so give it to test sources too.
+dependencies {
+	testCompileOnly 'org.projectlombok:lombok:1.18.30'
+	testAnnotationProcessor 'org.projectlombok:lombok:1.18.30'
+}
+
+// -PperfFooBar=1 becomes -Dperf.fooBar=1 in every JVM this file launches.
+def perfSystemProperties = {
+	def out = [:]
+	project.properties.each { key, value ->
+		def k = key.toString()
+		if (k.length() > 4 && k.startsWith('perf') && Character.isUpperCase(k.charAt(4)) && value != null) {
+			out['perf.' + Character.toLowerCase(k.charAt(4)) + k.substring(5)] = value.toString()
+		}
+	}
+	out['perf.outDir'] = perfDir.absolutePath
+	out
+}
+
+tasks.named('run').configure {
+	systemProperties perfSystemProperties()
+}
+
+tasks.named('test').configure {
+	systemProperties perfSystemProperties()
+}
+
+// A weak PC, on this one: two cores, a small G1 heap, a short pause target, a
+// small young generation. The perf monitor is on, so the summary lines and
+// breach warnings show what a bad machine would feel. 768m is roughly what
+// RuneLite's own default leaves a plugin on a 4 GB laptop.
+tasks.register('runLowEnd', JavaExec) {
+	group = 'application'
+	description = 'Runs the dev client with 2 CPUs and a small heap, like a weak PC, with the perf monitor on'
+
+	def base = tasks.named('run').get()
+	classpath = base.classpath
+	mainClass = base.mainClass
+	args = base.args
+	jvmArgs base.jvmArgs
+
+	def cpus = project.findProperty('lowEndCpus') ?: '2'
+	def heap = project.findProperty('lowEndHeap') ?: '768m'
+	jvmArgs "-XX:ActiveProcessorCount=${cpus}",
+		"-Xmx${heap}", '-Xms128m',
+		'-XX:+UseG1GC', '-XX:G1HeapRegionSize=1m', '-XX:MaxGCPauseMillis=100',
+		'-XX:+UseStringDeduplication', '-Xss512k',
+		'-XX:CICompilerCount=2'
+	systemProperties perfSystemProperties()
+	systemProperty 'perf.monitor', 'true'
+	systemProperty 'perf.lowEnd', "${cpus}cpu/${heap}"
+}
+
+// The budget tests alone, with no CI allowance unless asked: run this on the
+// machine you care about. `./gradlew build` still runs them, with headroom.
+tasks.register('perfTest', Test) {
+	group = 'verification'
+	description = 'Runs only the *PerfTest budget tests (headroom 1 unless -PperfHeadroom is given)'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	filter {
+		includeTestsMatching '*PerfTest'
+		setFailOnNoMatchingTests(false)
+	}
+	systemProperties perfSystemProperties()
+	if (!project.hasProperty('perfHeadroom')) {
+		systemProperty 'perf.headroom', '1'
+	}
+	systemProperty 'java.awt.headless', 'true'
+	outputs.upToDateWhen { false }
+}
+
+tasks.register('perfReport') {
+	group = 'verification'
+	description = 'Prints the worst performance offenders, saves them per commit, and shows regressions against the previous commit'
+	doLast {
+		def top = (project.findProperty('perfTop') ?: '10') as int
+		def rows = perfCollect(perfDir)
+		if (rows.isEmpty()) {
+			println 'No perf data in .perf/. Run ./gradlew perfTest, or ./gradlew run for a few minutes.'
+			return
+		}
+		perfPrintWorst(rows, top)
+		def sha = perfGitSha()
+		def history = new File(perfDir, 'history')
+		def previous = perfPreviousHistory(history, sha)
+		perfSaveHistory(history, sha, rows)
+		perfPrintRegressions(rows, previous)
+	}
+}
+
+// ---- helpers (plain functions: they run in the configuration script's scope)
+
+ext.perfCollect = { File dir ->
+	def slurper = new groovy.json.JsonSlurper()
+	def files = (dir.listFiles() ?: []).findAll { it.name.endsWith('.json') && it.isFile() }
+	def newestDev = files.findAll { it.name.startsWith('dev-') }.max { it.lastModified() }
+	def chosen = files.findAll { it.name.startsWith('ci-') } + (newestDev ? [newestDev] : [])
+	def rows = []
+	chosen.each { f ->
+		def report = slurper.parse(f)
+		def source = f.name.startsWith('ci-') ? 'ci:' + f.name.substring(3, f.name.length() - 5) : 'dev'
+		report.timers.each { name, t ->
+			rows << [key: source + ' ' + name, avg: t.avgMs, p95: t.p95Ms, max: t.maxMs, count: t.count,
+				breached: report.breaches.any { it.startsWith(name + ' ') }]
+		}
+		report.counters.each { name, n ->
+			rows << [key: source + ' ' + name, counter: n]
+		}
+	}
+	rows
+}
+
+ext.perfPrintWorst = { List rows, int top ->
+	def timers = rows.findAll { !it.containsKey('counter') }.sort { -it.max }
+	println ''
+	println "Worst offenders (by max, top ${top}):"
+	println String.format('  %-46s %8s %9s %9s %9s', 'probe', 'n', 'avg ms', 'p95 ms', 'max ms')
+	timers.take(top).each {
+		println String.format('  %-46s %8d %9.3f %9.3f %9.3f%s', it.key, it.count as long, it.avg as double,
+			it.p95 as double, it.max as double, it.breached ? '  OVER BUDGET' : '')
+	}
+	def counters = rows.findAll { it.containsKey('counter') }
+	if (counters) {
+		println ''
+		println 'Counters:'
+		counters.each { println String.format('  %-46s %8d', it.key, it.counter as long) }
+	}
+	def over = timers.count { it.breached }
+	println ''
+	println over ? "${over} probe(s) over budget." : 'All probes within budget.'
+}
+
+ext.perfGitSha = {
+	try {
+		def sha = ['git', 'rev-parse', '--short', 'HEAD'].execute(null, projectDir).text.trim()
+		def dirty = ['git', 'status', '--porcelain'].execute(null, projectDir).text.trim()
+		return sha ? (dirty ? sha + '-dirty' : sha) : 'nogit'
+	} catch (Exception ignored) {
+		return 'nogit'
+	}
+}
+
+// Newest saved run from a different commit than this one, or null.
+ext.perfPreviousHistory = { File history, String sha ->
+	def saved = (history.listFiles() ?: []).findAll { it.name.endsWith('.json') && it.name != sha + '.json' }
+	def newest = saved.max { it.lastModified() }
+	newest ? new groovy.json.JsonSlurper().parse(newest) : null
+}
+
+ext.perfSaveHistory = { File history, String sha, List rows ->
+	history.mkdirs()
+	def timers = [:]
+	rows.findAll { !it.containsKey('counter') }.each {
+		timers[it.key] = [avgMs: it.avg, p95Ms: it.p95, maxMs: it.max]
+	}
+	new File(history, sha + '.json').text = groovy.json.JsonOutput.prettyPrint(
+		groovy.json.JsonOutput.toJson([sha: sha, time: new Date().format("yyyy-MM-dd'T'HH:mm:ss"), timers: timers]))
+	println "Saved .perf/history/${sha}.json"
+}
+
+// A regression is p95 or avg up 25% and at least 0.05 ms: below that is noise.
+ext.perfPrintRegressions = { List rows, previous ->
+	if (previous == null) {
+		println 'No earlier commit saved yet, so nothing to compare against.'
+		return
+	}
+	def worse = []
+	rows.findAll { !it.containsKey('counter') }.each { row ->
+		def before = previous.timers[row.key]
+		if (before == null) {
+			return
+		}
+		['avg': 'avgMs', 'p95': 'p95Ms'].each { metric, field ->
+			def now = row[metric] as double
+			def then = before[field] as double
+			if (now > then * 1.25 && now - then >= 0.05) {
+				worse << String.format('  %-46s %s %.3f -> %.3f ms', row.key, metric, then, now)
+			}
+		}
+	}
+	println ''
+	println worse ? "Regressions since ${previous.sha}:" : "No regressions since ${previous.sha}."
+	worse.each { println it }
+}

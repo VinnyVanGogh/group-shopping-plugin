@@ -38,4 +38,15 @@ public interface GroupShoppingConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(
+		keyName = "overlayPathStop",
+		name = "Path stop overlay",
+		description = "Shows the next shopping stop on the Path to overlay",
+		section = displaySection,
+		position = 1
+	)
+	default boolean overlayPathStop()
+	{
+		return true;
+	}
 }

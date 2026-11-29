@@ -20,10 +20,10 @@ final class PathStopOverlay extends OverlayPanel
 	/** Lines shown at most; the rest are counted. */
 	static final int MOST_ENTRIES = 6;
 
-	private final GroupIronmanConfig config;
+	private final GroupShoppingConfig config;
 	private final Supplier<PathStopPlan> plan;
 
-	PathStopOverlay(GroupIronmanConfig config, Supplier<PathStopPlan> plan)
+	PathStopOverlay(GroupShoppingConfig config, Supplier<PathStopPlan> plan)
 	{
 		this.config = config;
 		this.plan = plan;

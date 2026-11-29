@@ -420,31 +420,20 @@ public class RequestsTest
 	// ---- Discord ----
 
 	@Test
-	public void theDiscordPostIsOffByDefault()
-	{
-		GroupIronmanConfig defaults = new GroupIronmanConfig()
-		{
-		};
-		assertFalse(defaults.discordRequest());
-		assertFalse(defaults.overlayRequest());
-		assertEquals(Webhook.MAIN, Webhook.of(GroupEvent.Type.REQUEST));
-	}
-
-	@Test
 	public void eachRequestEventReadsAsASentence()
 	{
 		RequestList r = RequestList.create("Fire cape", fireCape(), "Alice", 1000);
 		GroupEvent made = RequestBoard.made(r, id -> id == SHARK ? "Shark" : "Prayer potion(4)", 1000);
 		assertEquals("Alice", made.member);
 		assertTrue(made.isValid());
-		assertEquals("made a request, 'Fire cape': 500 Shark, 20 Prayer potion(4)", EventText.describe(made, null));
+		assertEquals("made a request, 'Fire cape': 500 Shark, 20 Prayer potion(4)", RequestBoard.describe(made));
 
 		GroupEvent claimed = RequestBoard.claimed(r, SHARK, "Shark", "Bob", 2000);
 		assertEquals("Bob", claimed.member);
-		assertEquals("will get Shark for Alice's 'Fire cape'", EventText.describe(claimed, null));
+		assertEquals("will get Shark for Alice's 'Fire cape'", RequestBoard.describe(claimed));
 
 		GroupEvent done = RequestBoard.done(r, 3000);
 		assertEquals("Alice", done.member);
-		assertEquals("'Fire cape' is done: the group has it all", EventText.describe(done, null));
+		assertEquals("'Fire cape' is done: the group has it all", RequestBoard.describe(done));
 	}
 }

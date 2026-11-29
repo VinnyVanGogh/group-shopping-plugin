@@ -255,7 +255,7 @@ class ShortestPathBridge
 			return;
 		}
 		// The one place a "the button does nothing" report can be checked from the client log.
-		log.info("Sent {} destination(s) to Shortest Path", destinations.size());
+		log.debug("Sent {} destination(s) to Shortest Path", destinations.size());
 		onOutcome.accept(RouteOutcome.SENT);
 	}
 

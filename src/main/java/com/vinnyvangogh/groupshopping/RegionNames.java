@@ -3,7 +3,6 @@ package com.vinnyvangogh.groupshopping;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 
 /** Loads the bundled text resources that sit next to this class. */
 final class RegionNames
@@ -29,7 +28,7 @@ final class RegionNames
 			{
 				out.write(buf, 0, n);
 			}
-			return new String(out.toByteArray(), StandardCharsets.UTF_8);
+			return out.toString("UTF-8");
 		}
 		catch (IOException e)
 		{

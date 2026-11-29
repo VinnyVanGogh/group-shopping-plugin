@@ -54,7 +54,7 @@ final class ShopCards
 
 		Wrap(String text, Color color, int width)
 		{
-			super("<html>" + GroupIronmanPanel.escape(text) + "</html>");
+			super("<html>" + GroupShoppingPanel.escape(text) + "</html>");
 			this.width = width;
 			setFont(FontManager.getRunescapeSmallFont());
 			setForeground(color);
@@ -140,7 +140,7 @@ final class ShopCards
 		ItemManager items, Runnable toggle)
 	{
 		Wrap name = new Wrap(title, done >= total && total > 0 ? DONE : Color.WHITE, CARD_TEXT);
-		name.setIcon(new GroupIronmanPanel.Arrow(open));
+		name.setIcon(new GroupShoppingPanel.Arrow(open));
 		name.setIconTextGap(4);
 		name.setFont(FontManager.getRunescapeBoldFont());
 		Ui.clickable(name, toggle);
@@ -181,7 +181,7 @@ final class ShopCards
 	/** "▸ 3 done": opens the card's finished items. */
 	static JLabel doneToggle(int count, boolean open, Runnable toggle)
 	{
-		JLabel l = new JLabel(Amounts.GAME.of(count) + " done", new GroupIronmanPanel.Arrow(open), SwingConstants.LEFT);
+		JLabel l = new JLabel(Amounts.GAME.of(count) + " done", new GroupShoppingPanel.Arrow(open), SwingConstants.LEFT);
 		l.setIconTextGap(4);
 		l.setFont(FontManager.getRunescapeSmallFont());
 		l.setForeground(DONE);

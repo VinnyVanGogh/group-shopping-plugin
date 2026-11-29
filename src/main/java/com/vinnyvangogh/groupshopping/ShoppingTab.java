@@ -230,20 +230,20 @@ final class ShoppingTab
 		}
 		if (!v.pathing.isEmpty())
 		{
-			tab.add(GroupIronmanPanel.text("Pathing to " + v.pathing + " with Shortest Path.", MUTED));
+			tab.add(GroupShoppingPanel.text("Pathing to " + v.pathing + " with Shortest Path.", MUTED));
 			tab.add(Ui.wide(Ui.button("Stop path", null, () -> say(actions.clearPath()))));
 		}
 		requestCards.draw(tab, v.requests, v.self, v.paths);
 		if (v.cards.isEmpty() && v.requests.isEmpty())
 		{
-			tab.add(GroupIronmanPanel.heading("No shopping lists yet"));
+			tab.add(GroupShoppingPanel.heading("No shopping lists yet"));
 			tab.add(ShopCards.tabText("Add one below: a build milestone, like Mithril gloves for a 1 Defence"
 				+ " pure, your own items, or a request the group fills for you. Every member running GIM Utilities"
 				+ " sees it.", MUTED));
 		}
 		if (!v.cards.isEmpty())
 		{
-			tab.add(GroupIronmanPanel.heading("Lists"));
+			tab.add(GroupShoppingPanel.heading("Lists"));
 		}
 		for (ShoppingBoard.Card c : v.cards)
 		{
@@ -263,7 +263,7 @@ final class ShoppingTab
 		{
 			return;
 		}
-		tab.add(GroupIronmanPanel.heading("Changes"));
+		tab.add(GroupShoppingPanel.heading("Changes"));
 		long now = System.currentTimeMillis();
 		for (ShoppingSync.Change c : history)
 		{
@@ -416,13 +416,13 @@ final class ShoppingTab
 		String key = ShopFolds.item(cardKey, l.itemId);
 		boolean open = isOpen(key);
 		List<String> details = details(r);
-		JPanel words = new GroupIronmanPanel.Column();
+		JPanel words = new GroupShoppingPanel.Column();
 		words.add(new ShopCards.Wrap(summary(l), l.done() ? DONE : Color.WHITE, ShopCards.ROW_TEXT));
 		words.add(new ShopCards.Bar(l.have(), l.totalNeeded(), ShopCards.ROW_TEXT));
 		ShopCards.Wrap need = new ShopCards.Wrap(needText(l), l.done() ? DONE : MUTED, ShopCards.ROW_TEXT);
 		if (!details.isEmpty())
 		{
-			need.setIcon(new GroupIronmanPanel.Arrow(open));
+			need.setIcon(new GroupShoppingPanel.Arrow(open));
 			need.setIconTextGap(4);
 		}
 		words.add(need);
@@ -438,7 +438,7 @@ final class ShoppingTab
 		JPanel line = itemLine(l.itemId, words);
 		if (!details.isEmpty())
 		{
-			line.setToolTipText("<html>" + GroupIronmanPanel.escape(String.join("\n", details)).replace("\n", "<br>")
+			line.setToolTipText("<html>" + GroupShoppingPanel.escape(String.join("\n", details)).replace("\n", "<br>")
 				+ "</html>");
 			Ui.clickable(line, () -> fold(key));
 		}
@@ -595,16 +595,16 @@ final class ShoppingTab
 	/** "New list": kept between redraws so typing survives them. */
 	private final class Form
 	{
-		private final JPanel panel = new GroupIronmanPanel.Column();
+		private final JPanel panel = new GroupShoppingPanel.Column();
 		private final JComboBox<String> kind = new JComboBox<>();
-		private final JPanel picks = new GroupIronmanPanel.Column();
+		private final JPanel picks = new GroupShoppingPanel.Column();
 		private final JTextField name = new JTextField();
 		private final JTextField query = new JTextField();
 		private final JComboBox<Hit> hits = new JComboBox<>();
 		private final JSpinner quantity = new JSpinner(new SpinnerNumberModel(1, 1, ShoppingList.MAX_QUANTITY, 1));
-		private final JPanel staged = new GroupIronmanPanel.Column();
-		private final JPanel custom = new GroupIronmanPanel.Column();
-		private final JPanel members = new GroupIronmanPanel.Column();
+		private final JPanel staged = new GroupShoppingPanel.Column();
+		private final JPanel custom = new GroupShoppingPanel.Column();
+		private final JPanel members = new GroupShoppingPanel.Column();
 		private final JLabel forLabel = ShopCards.tabText("For:", MUTED);
 		private final JLabel nameLabel = ShopCards.tabText("Name", MUTED);
 		private final Map<Integer, Integer> stagedItems = new LinkedHashMap<>();
@@ -616,7 +616,7 @@ final class ShoppingTab
 
 		Form()
 		{
-			panel.add(GroupIronmanPanel.heading("New list"));
+			panel.add(GroupShoppingPanel.heading("New list"));
 			panel.add(kind);
 			kind.addActionListener(e -> showKind());
 			panel.add(picks);

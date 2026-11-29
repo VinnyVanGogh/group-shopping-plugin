@@ -590,7 +590,7 @@ final class ShoppingSync
 		{
 			ShoppingCodec.Message p = m.getValue().isJsonPrimitive()
 				? ShoppingCodec.decode(gson, m.getValue().getAsString()) : null;
-			if (p != null && p.quests != null && progress.size() < GroupCache.MAX_MEMBERS)
+			if (p != null && p.quests != null && progress.size() < ShoppingList.MAX_MEMBERS)
 			{
 				progress.putIfAbsent(GroupMembers.key(m.getKey()), p.quests);
 			}

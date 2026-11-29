@@ -43,7 +43,7 @@ final class RequestCards
 		{
 			return;
 		}
-		panel.add(GroupIronmanPanel.heading("Requests"));
+		panel.add(GroupShoppingPanel.heading("Requests"));
 		for (RequestBoard.Card c : cards)
 		{
 			panel.add(card(c, self, paths));
@@ -129,7 +129,7 @@ final class RequestCards
 
 	private JPanel row(RequestList req, RequestBoard.Row r, String self, boolean mine, List<ItemPaths.Stop> stops)
 	{
-		JPanel words = new GroupIronmanPanel.Column();
+		JPanel words = new GroupShoppingPanel.Column();
 		words.add(new ShopCards.Wrap(summary(r), r.done() ? DONE : Color.WHITE, ShopCards.ROW_TEXT));
 		words.add(new ShopCards.Bar(Math.min(r.have, r.wanted), r.wanted, ShopCards.ROW_TEXT));
 		words.add(new ShopCards.Wrap(needText(r), r.done() ? DONE : MUTED, ShopCards.ROW_TEXT));

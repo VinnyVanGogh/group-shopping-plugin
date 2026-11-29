@@ -189,7 +189,8 @@ public class SwingDriverTest
 	@Test
 	public void rendersAtAFixedScaledSizeAndWritesAPng() throws Exception
 	{
-		File dir = Files.createTempDirectory("swingdriver").toFile();
+		File dir = new File("build/swingdriver-test");
+		assertTrue(dir.isDirectory() || dir.mkdirs());
 		File png = new File(dir, "shot.png");
 		SwingDriver.onEdt(() ->
 		{

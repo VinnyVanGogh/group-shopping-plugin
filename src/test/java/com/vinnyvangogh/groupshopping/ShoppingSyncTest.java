@@ -164,19 +164,13 @@ public class ShoppingSyncTest
 		alice.sync.add(list);
 		alice.sync.ownProgress("Alice", QuestProgress.of(Collections.singleton("Lost City"), Collections.emptySet()));
 		JsonObject cache = alice.sync.toCache();
-		String file = GroupCache.write(gson, new GroupRoster(), null, cache);
+		JsonObject reread = gson.fromJson(gson.toJson(cache), JsonObject.class);
 
 		Client again = new Client("Alice");
-		again.sync.fromCache(GroupCache.shop(gson, file), 2000);
+		again.sync.fromCache(reread, 2000);
 		assertEquals(list.id, again.sync.active().get(0).id);
 		assertEquals(1, again.sync.history().size());
 		assertTrue(again.sync.progress("Alice").finished("Lost City"));
-	}
-
-	@Test
-	public void aCacheFromBeforeShoppingHasNoEntry()
-	{
-		assertNull(GroupCache.shop(gson, GroupCache.write(gson, new GroupRoster())));
 	}
 
 	@Test

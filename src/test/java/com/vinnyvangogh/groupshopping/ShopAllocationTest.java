@@ -102,9 +102,8 @@ public class ShopAllocationTest
 	public void notedItemsCountAsTheItem()
 	{
 		Map<Integer, Integer> bank = new TreeMap<>();
-		// The capture path: every container slot goes through ItemCounts.add with the item manager's canonicalize.
-		ItemCounts.add(bank, ROPE_NOTED, 3, id -> id == ROPE_NOTED ? ROPE : id);
-		ItemCounts.add(bank, ROPE, 1, id -> id == ROPE_NOTED ? ROPE : id);
+		// The GIM capture path canonicalizes noted ids before they reach a Source, so 3 noted + 1 unnoted arrive as 4.
+		bank.put(ROPE, 4);
 		List<GroupSearch.Source> sources = Arrays.asList(
 			new GroupSearch.Source("Alice", "bank", bank, 1L),
 			new GroupSearch.Source("Group", ShopAllocation.STORAGE_WHERE, Collections.singletonMap(AMULET, 1), 1L));

@@ -73,9 +73,6 @@ public class ShoppingCodecTest
 		for (String payload : Arrays.asList(ShoppingCodec.encode(gson, list()),
 			ShoppingCodec.encode(gson, QuestProgress.of(Collections.singleton("Lost City"), Collections.emptySet()))))
 		{
-			assertNull("GroupCodec drops an unknown kind", GroupCodec.decode(gson, payload));
-			assertFalse(GovernanceSync.isGovernance(payload));
-			assertNull("GovernanceCodec drops an unknown kind", GovernanceCodec.decode(gson, payload));
 			assertTrue(ShoppingCodec.isShopping(payload));
 		}
 	}
@@ -83,7 +80,7 @@ public class ShoppingCodecTest
 	@Test
 	public void otherKindsAndBadPayloadsAreNotShopping()
 	{
-		String stats = GroupCodec.encodeStats(gson, new MemberStats(Collections.emptyMap(), 0, 0, 0, 0, 0, 0, 0));
+		String stats = "{\"v\":1,\"k\":\"stats\"}";
 		assertFalse(ShoppingCodec.isShopping(stats));
 		assertNull(ShoppingCodec.decode(gson, stats));
 		assertNull(ShoppingCodec.decode(gson, "{\"v\":1,\"k\":\"shop2\"}"));

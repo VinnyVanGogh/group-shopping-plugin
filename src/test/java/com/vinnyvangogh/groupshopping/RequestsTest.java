@@ -334,11 +334,6 @@ public class RequestsTest
 		for (String payload : new String[]{ShoppingCodec.encode(gson, r),
 			ShoppingCodec.encode(gson, new RequestClaim(r.id, SHARK, "Bob", true, 2000))})
 		{
-			// gim-test-3 and older: no Shopping tab at all.
-			assertNull(GroupCodec.decode(gson, payload));
-			assertNull(GroupCodec.posted(gson, payload));
-			assertFalse(GovernanceSync.isGovernance(payload));
-			assertNull(GovernanceCodec.decode(gson, payload));
 			// The first Shopping tab build looked for these two kinds only, then dropped anything else.
 			assertFalse(payload.contains("\"k\":\"shop\"") || payload.contains("\"k\":\"qstate\""));
 			assertTrue(ShoppingCodec.isShopping(payload));

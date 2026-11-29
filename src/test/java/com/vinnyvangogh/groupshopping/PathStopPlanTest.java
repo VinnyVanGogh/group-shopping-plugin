@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupironman;
+package com.vinnyvangogh.groupshopping;
 
 import java.io.IOException;
 import java.util.Arrays;

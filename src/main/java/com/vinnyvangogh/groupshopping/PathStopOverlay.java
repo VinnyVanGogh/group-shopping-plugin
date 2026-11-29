@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupironman;
+package com.vinnyvangogh.groupshopping;
 
 import java.awt.Dimension;
 import java.awt.Graphics2D;

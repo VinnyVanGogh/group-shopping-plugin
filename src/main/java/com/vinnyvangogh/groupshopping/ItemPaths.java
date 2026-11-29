@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupironman;
+package com.vinnyvangogh.groupshopping;
 
 import com.google.common.base.Charsets;
 import java.io.BufferedReader;

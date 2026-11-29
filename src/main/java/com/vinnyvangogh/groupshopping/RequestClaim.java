@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupironman;
+package com.vinnyvangogh.groupshopping;
 
 /**
  * One member saying "I'll get it" for one item of a request, or taking it

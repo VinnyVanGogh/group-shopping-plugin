@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupironman;
+package com.vinnyvangogh.groupshopping;
 
 import com.vinnyvangogh.testkit.ui.RuneLiteLook;
 import com.vinnyvangogh.testkit.ui.SwingDriver;

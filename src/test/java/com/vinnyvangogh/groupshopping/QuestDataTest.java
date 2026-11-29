@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupironman;
+package com.vinnyvangogh.groupshopping;
 
 import com.google.gson.Gson;
 import java.util.ArrayDeque;

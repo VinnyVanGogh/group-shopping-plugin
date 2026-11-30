@@ -149,7 +149,7 @@ final class ShoppingFixture
 	/** Shows {@code view} in a fresh panel. EDT. */
 	ShoppingFixture show(ShoppingTab.View view)
 	{
-		ShoppingTab tab = new ShoppingTab(actions, items(), () -> { });
+		ShoppingTab tab = new ShoppingTab(actions, items(), () -> panel.render(view, true));
 		panel = new ShoppingPanel(tab);
 		panel.render(view, true);
 		ui = new SwingDriver(panel);

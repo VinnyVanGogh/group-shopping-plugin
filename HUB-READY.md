@@ -1,11 +1,11 @@
 # Group Shopping: Plugin Hub readiness
 
 Checked 2026-11-29 on branch `staypoint/task-c2dd7a5e`. Contract: GIM Utilities
-`docs/contracts/group-shopping-v1.md` (GIM `main`, plus PR #148 for the split).
+`docs/contracts/group-shopping-v1.md` (GIM `main` at `de13dbc`, which has the split merged).
 Nothing was submitted and nobody was contacted.
 
 **Status: not ready to submit.** The code side is done. Still open, and only the Board can
-do them: the in-game test with GIM, merging this PR, the GIM split PR, and the screenshots.
+do them: the in-game test with GIM, merging this PR, the launch order with GIM's split, and the screenshots.
 
 Legend: **done** = already true, **fixed** = changed in this PR, **BOARD** = only the Board can do it.
 
@@ -28,7 +28,7 @@ Legend: **done** = already true, **fixed** = changed in this PR, **BOARD** = onl
 | 13 | Migration from `gimutilities`: read-only, only while our key is unset, GIM's value never changed | fixed | `ConfigMigration.copy`; `shoppingOpen` falls back to GIM's per-character value until we save our own. Test: `GroupShoppingContractTest.gimsSettingsAreCopiedOnceAndOursWin` |
 | 14 | Contract fixtures byte-identical to GIM's | fixed | `src/test/resources/contracts/group-shopping-v1/*` checked out from GIM `main`; `GroupShoppingContractTest` round-trips them (13 tests) |
 | 15 | Size under the 200k automatic-review limit | done | `python3 tools/tokens.py`: **~47,047** bot estimate |
-| 16 | `./gradlew build` and tests | done, with sandbox failures | below |
+| 16 | `./gradlew build` and tests | done | below |
 | 17 | Screenshots / README images | **BOARD** | `docs/images` is owned by the icon run; not touched here |
 | 18 | Slug `group-shopping` is free in the Hub index | **BOARD** | not checkable offline |
 | 19 | Repo `VinnyVanGogh/group-shopping-plugin` is public | **BOARD** | not checkable from here |
@@ -36,16 +36,10 @@ Legend: **done** = already true, **fixed** = changed in this PR, **BOARD** = onl
 
 ### Build and test totals
 
-`./gradlew test` (StayPoint sandbox, RuneLite client 1.13.8): first run **165 tests, 2 failed, 5 skipped**;
-the final run, after the last edit, was **BUILD SUCCESSFUL** with no failures.
+`./gradlew test` on the Board's Mac (RuneLite client 1.13.8, fonts and Mockito load): **165 tests, 0 failed, 0 skipped**.
 
-- The 2 failures in the first run were in `SwingDriverTest` (`stackPadsAndCropStartsLower`,
-  `typingFiresDocumentListenersAndPickingSelects`). These testkit rendering tests don't touch plugin
-  code and pass on some sandbox runs but not others.
-- 5 skipped: the restored `ShoppingTabUiTest`, which skips itself when fonts or the Mockito inline
-  mock maker can't load (as GIM's UI tests do).
-- **Not yet run on a real Mac.** Run `./gradlew test` there and record the totals here; the expected
-  result is 0 failed and 0 skipped.
+- `ShoppingTabUiTest` skips itself only when fonts or the Mockito inline mock maker can't load (as GIM's UI tests do).
+- Its test fixture now redraws the panel on a fold click, as the plugin does; before that, 3 of its tests failed on a real host.
 
 ## How it fits with GIM
 

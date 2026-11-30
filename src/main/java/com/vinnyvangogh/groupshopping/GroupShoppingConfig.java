@@ -3,39 +3,43 @@ package com.vinnyvangogh.groupshopping;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
-import net.runelite.client.config.ConfigSection;
 
 /**
  * Settings for Group Shopping.
  *
  * <p>The group name and every {@code keyName} below are frozen once a version
  * is live on the Plugin Hub: renaming one silently resets that setting for
- * every user who has it. Choose them as if they were permanent, because they
- * are.
+ * every user who has it. Both keys keep the names they had in GIM Utilities'
+ * Shopping settings, and {@link GroupShoppingPlugin} copies a GIM value in
+ * once, read-only, while ours is unset (docs/contracts in GIM).
  */
 @ConfigGroup(GroupShoppingConfig.GROUP)
 public interface GroupShoppingConfig extends Config
 {
 	/** Frozen. See the class javadoc. */
 	String GROUP = "group-shopping";
-
-	@ConfigSection(
-		name = "Display",
-		description = "What is shown and where",
-		position = 0
-	)
-	String displaySection = "display";
+	String KEY_SHOP_ALERT = "shoppingShopAlert";
+	String KEY_PATH_STOP = "overlayPathStop";
 
 	@ConfigItem(
-		keyName = "enabled",
-		name = "Enabled",
-		description = "Turns the readout on and off without disabling the plugin",
-		section = displaySection,
+		keyName = KEY_SHOP_ALERT,
+		name = "Shop alert",
+		description = "A chat line near a shop selling something a list needs, once per visit",
 		position = 0
 	)
-	default boolean enabled()
+	default boolean shoppingShopAlert()
 	{
-		return true;
+		return false;
 	}
 
+	@ConfigItem(
+		keyName = KEY_PATH_STOP,
+		name = "Path stop card",
+		description = "While pathing with Path to: the stop, what to get there and for whom",
+		position = 1
+	)
+	default boolean overlayPathStop()
+	{
+		return false;
+	}
 }

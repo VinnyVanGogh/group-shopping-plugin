@@ -62,12 +62,41 @@ final class ShoppingSync
 	/** Members' requests and claims: the same messages, tick and cache entry as the lists. */
 	private final RequestBook requests = new RequestBook();
 	private boolean progressDirty;
+	/** Told each list revision this book took, own or the party's; outside the lock. */
+	private volatile Consumer<ShoppingList> onList = l -> { };
+	/** Told each request event a member sent of their own; outside the lock. */
+	private volatile java.util.function.BiConsumer<String, GroupEvent> onEvent = (m, e) -> { };
 
 	ShoppingSync(Gson gson, Consumer<String> send, Runnable onChange)
 	{
 		this.gson = gson;
 		this.send = send;
 		this.onChange = onChange;
+	}
+
+	void onList(Consumer<ShoppingList> listener)
+	{
+		onList = listener;
+	}
+
+	void onEvent(java.util.function.BiConsumer<String, GroupEvent> listener)
+	{
+		onEvent = listener;
+	}
+
+	/** Forgets everything: another RuneScape profile's lists are about to be read. */
+	void clear()
+	{
+		synchronized (this)
+		{
+			lists.clear();
+			history.clear();
+			progress.clear();
+			dirty.clear();
+			requests.clear();
+			progressDirty = false;
+		}
+		onChange.run();
 	}
 
 	/** A cheap look before decoding. */
@@ -89,8 +118,35 @@ final class ShoppingSync
 		if (ok)
 		{
 			onChange.run();
+			onList.accept(list);
 		}
 		return ok;
+	}
+
+	/** A solo list made a group list for {@code members}; false when it is not a live solo list. */
+	boolean share(String id, String self, List<String> members, long now)
+	{
+		return change(id, l -> l.sharedBy(self, members, now));
+	}
+
+	/** Adds {@code items} to a live custom list; false for a preset, no such list, or nothing new. */
+	boolean addItems(String id, Map<Integer, Integer> items, String self, long now)
+	{
+		return change(id, l -> l.withItems(items, self, now));
+	}
+
+	/** The oldest live custom list named {@code name} (any case) that is solo or not as asked; null when none. */
+	synchronized ShoppingList findCustom(String name, boolean solo)
+	{
+		String want = ShoppingList.cap(name, ShoppingList.MAX_NAME);
+		for (ShoppingList l : active())
+		{
+			if (l.custom() && l.solo == solo && l.name.equalsIgnoreCase(want))
+			{
+				return l;
+			}
+		}
+		return null;
 	}
 
 	/** Custom lists only: a preset's name is the preset's. False when there is no such live list. */
@@ -109,10 +165,11 @@ final class ShoppingSync
 	private boolean change(String id, java.util.function.Function<ShoppingList, ShoppingList> edit)
 	{
 		boolean ok = false;
+		ShoppingList next;
 		synchronized (this)
 		{
 			ShoppingList current = lists.get(id);
-			ShoppingList next = current == null || current.removed ? null : edit.apply(current);
+			next = current == null || current.removed ? null : edit.apply(current);
 			if (next != null)
 			{
 				ok = accept(next, true);
@@ -121,6 +178,7 @@ final class ShoppingSync
 		if (ok)
 		{
 			onChange.run();
+			onList.accept(next);
 		}
 		return ok;
 	}
@@ -248,15 +306,27 @@ final class ShoppingSync
 	boolean receive(String member, String payload)
 	{
 		ShoppingCodec.Message m = ShoppingCodec.decode(gson, payload);
-		if (m == null)
+		if (m == null || m.list != null && m.list.solo)
 		{
+			// A solo list never travels: one that did is not a list anyone meant to share.
 			return false;
 		}
+		if (m.event != null)
+		{
+			// A member speaks only for themselves.
+			if (!GroupMembers.key(m.event.member).equals(GroupMembers.key(member)))
+			{
+				return false;
+			}
+			onEvent.accept(member, m.event);
+			return true;
+		}
+		boolean took = false;
 		synchronized (this)
 		{
 			if (m.list != null)
 			{
-				accept(m.list, false);
+				took = accept(m.list, false);
 			}
 			else if (m.request != null)
 			{
@@ -272,13 +342,23 @@ final class ShoppingSync
 			}
 		}
 		onChange.run();
+		if (took)
+		{
+			onList.accept(m.list);
+		}
 		return true;
 	}
 
-	/** Someone joined: they may have missed all of it, removals included. */
+	/** Someone joined: they may have missed all of it, removals included. Solo lists stay here. */
 	synchronized void resendAll()
 	{
-		dirty.addAll(lists.keySet());
+		for (ShoppingList l : lists.values())
+		{
+			if (!l.solo)
+			{
+				dirty.add(l.id);
+			}
+		}
 		requests.resendAll();
 		progressDirty = true;
 	}
@@ -292,7 +372,7 @@ final class ShoppingSync
 			for (String id : dirty)
 			{
 				ShoppingList l = lists.get(id);
-				if (l != null)
+				if (l != null && !l.solo)
 				{
 					out.add(ShoppingCodec.encode(gson, l));
 				}
@@ -309,12 +389,12 @@ final class ShoppingSync
 		out.forEach(send);
 	}
 
-	/** True when some live list names {@code member}. */
+	/** True when some live group list names {@code member}: a solo list sends nothing, progress included. */
 	synchronized boolean isFor(String member)
 	{
 		for (ShoppingList l : lists.values())
 		{
-			if (!l.removed && containsIgnoreCase(l.members, member))
+			if (!l.removed && !l.solo && containsIgnoreCase(l.members, member))
 			{
 				return true;
 			}
@@ -348,7 +428,7 @@ final class ShoppingSync
 		}
 		lists.put(list.id, list);
 		record(current, list);
-		if (own)
+		if (own && !list.solo)
 		{
 			dirty.add(list.id);
 		}
@@ -421,6 +501,10 @@ final class ShoppingSync
 		if (before == null || before.removed)
 		{
 			return who + " added '" + after.name + "' for " + String.join(", ", after.members);
+		}
+		if (before.solo && !after.solo)
+		{
+			return who + " shared '" + after.name + "' with " + String.join(", ", after.members);
 		}
 		if (!before.name.equals(after.name))
 		{

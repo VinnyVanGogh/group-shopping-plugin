@@ -1,0 +1,13 @@
+{
+  "namespace": "group-shopping",
+  "name": "requestDone",
+  "data": {
+    "v": 2,
+    "source": "group-shopping",
+    "requestId": "req1",
+    "name": "Fire cape",
+    "member": "Ember",
+    "detail": "",
+    "own": true
+  }
+}

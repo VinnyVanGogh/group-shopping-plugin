@@ -4,7 +4,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
- * GIM Utilities' Shopping settings, copied in once (docs/contracts/group-shopping-v1.md, "Config migration"). GIM's
+ * GIM Utilities' Shopping settings, copied in once (docs/contracts/group-shopping-v2.md, "One-time import"). GIM's
  * stored values are only read, never changed or deleted; a value of ours already set always wins.
  */
 final class ConfigMigration

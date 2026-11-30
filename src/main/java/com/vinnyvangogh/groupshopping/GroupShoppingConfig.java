@@ -9,9 +9,11 @@ import net.runelite.client.config.ConfigItem;
  *
  * <p>The group name and every {@code keyName} below are frozen once a version
  * is live on the Plugin Hub: renaming one silently resets that setting for
- * every user who has it. Both keys keep the names they had in GIM Utilities'
- * Shopping settings, and {@link GroupShoppingPlugin} copies a GIM value in
- * once, read-only, while ours is unset (docs/contracts in GIM).
+ * every user who has it. The first two keys keep the names they had in GIM
+ * Utilities' Shopping settings, and {@link GroupShoppingPlugin} copies a GIM
+ * value in once, read-only, while ours is unset. The lists themselves live
+ * here too, per RuneScape profile ({@link ShoppingStore}), never as settings
+ * shown on the panel.
  */
 @ConfigGroup(GroupShoppingConfig.GROUP)
 public interface GroupShoppingConfig extends Config
@@ -20,6 +22,7 @@ public interface GroupShoppingConfig extends Config
 	String GROUP = "group-shopping";
 	String KEY_SHOP_ALERT = "shoppingShopAlert";
 	String KEY_PATH_STOP = "overlayPathStop";
+	String KEY_REQUEST_BANNERS = "requestBanners";
 
 	@ConfigItem(
 		keyName = KEY_SHOP_ALERT,
@@ -41,5 +44,16 @@ public interface GroupShoppingConfig extends Config
 	default boolean overlayPathStop()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = KEY_REQUEST_BANNERS,
+		name = "Request alerts",
+		description = "A chat line when a party member asks for items, says they will get one, or a request is done",
+		position = 2
+	)
+	default boolean requestBanners()
+	{
+		return true;
 	}
 }

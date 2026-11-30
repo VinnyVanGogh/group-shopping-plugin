@@ -33,6 +33,8 @@ final class ShoppingList
 	static final String ADDED = "added";
 	static final String RENAMED = "renamed";
 	static final String REMOVED = "removed";
+	static final String SHARED = "shared";
+	static final String CHANGED = "changed";
 
 	final String id;
 	final String name;
@@ -49,11 +51,21 @@ final class ShoppingList
 	final boolean removed;
 	final long created;
 	final String createdBy;
+	/** This player's own list: kept on this client only, never sent to the party, until {@link #sharedBy}. */
+	final boolean solo;
 
 	ShoppingList(String id, String name, String preset, Collection<String> picks, Collection<String> members,
 		Map<Integer, Integer> items, long rev, long at, String by, String action, boolean removed, long created,
 		String createdBy)
 	{
+		this(id, name, preset, picks, members, items, rev, at, by, action, removed, created, createdBy, false);
+	}
+
+	ShoppingList(String id, String name, String preset, Collection<String> picks, Collection<String> members,
+		Map<Integer, Integer> items, long rev, long at, String by, String action, boolean removed, long created,
+		String createdBy, boolean solo)
+	{
+		this.solo = solo;
 		this.id = id;
 		this.name = cap(name, MAX_NAME);
 		this.preset = cap(preset, MAX_TEXT);
@@ -74,6 +86,14 @@ final class ShoppingList
 		Map<Integer, Integer> items, String self, long now)
 	{
 		return new ShoppingList(newId(), name, preset, picks, members, items, 1, now, self, ADDED, false, now, self);
+	}
+
+	/** A new list of this player's own, for them alone and kept on this client. */
+	static ShoppingList createSolo(String name, String preset, Collection<String> picks,
+		Map<Integer, Integer> items, String self, long now)
+	{
+		return new ShoppingList(newId(), name, preset, picks, Collections.singletonList(self), items, 1, now, self,
+			ADDED, false, now, self, true);
 	}
 
 	static String newId()
@@ -115,8 +135,45 @@ final class ShoppingList
 	private ShoppingList next(String newName, Collection<String> newMembers, Map<Integer, Integer> newItems,
 		String self, long now, String newAction, boolean gone)
 	{
+		return next(newName, newMembers, newItems, self, now, newAction, gone, solo);
+	}
+
+	private ShoppingList next(String newName, Collection<String> newMembers, Map<Integer, Integer> newItems,
+		String self, long now, String newAction, boolean gone, boolean nowSolo)
+	{
 		return new ShoppingList(id, newName, preset, picks, newMembers, newItems, rev + 1, Math.max(now, at), self,
-			newAction, gone, created, createdBy);
+			newAction, gone, created, createdBy, nowSolo);
+	}
+
+	/** A solo list made a group list for {@code members} (this player always among them); null when not solo. */
+	ShoppingList sharedBy(String self, Collection<String> members, long now)
+	{
+		if (!solo)
+		{
+			return null;
+		}
+		List<String> with = new ArrayList<>(members);
+		if (with.stream().noneMatch(m -> GroupMembers.key(m).equals(GroupMembers.key(self))))
+		{
+			with.add(0, self);
+		}
+		return next(name, with, items, self, now, SHARED, false, false);
+	}
+
+	/** A custom list with {@code more} added to its items (quantities summed); null for a preset or no change. */
+	ShoppingList withItems(Map<Integer, Integer> more, String self, long now)
+	{
+		if (!custom())
+		{
+			return null;
+		}
+		Map<Integer, Integer> merged = new TreeMap<>(items);
+		for (Map.Entry<Integer, Integer> e : capItems(more).entrySet())
+		{
+			merged.merge(e.getKey(), e.getValue(), (a, b) -> (int) Math.min(MAX_QUANTITY, (long) a + b));
+		}
+		Map<Integer, Integer> capped = capItems(merged);
+		return capped.equals(items) ? null : next(name, members, capped, self, now, CHANGED, false);
 	}
 
 	ShoppingList renamed(String newName, String self, long now)

@@ -135,6 +135,15 @@ final class RequestBook
 		dirtyClaims.addAll(claims.keySet());
 	}
 
+	/** Forgets every request and claim (another RuneScape profile). */
+	void clear()
+	{
+		requests.clear();
+		claims.clear();
+		dirtyRequests.clear();
+		dirtyClaims.clear();
+	}
+
 	/** Everything marked to send, as party messages; the marks are cleared. */
 	void drain(Gson gson, List<String> out)
 	{

@@ -137,20 +137,20 @@ final class RequestBoard
 		int rest = r.items.size() - parts.size();
 		String items = String.join(", ", parts) + (rest > 0 ? " and " + rest + " more" : "");
 		return GroupEvent.of(GroupEvent.Type.REQUEST, now, r.owner).text(r.name).detail(items).number(KIND_MADE)
-			.build();
+			.id(r.id).build();
 	}
 
 	/** A member claimed an item: "will get Shark for Alice's 'Fire cape'". */
 	static GroupEvent claimed(RequestList r, int itemId, String itemName, String member, long now)
 	{
 		return GroupEvent.of(GroupEvent.Type.REQUEST, now, member).text(r.name).detail(itemName + " for " + r.owner)
-			.number(KIND_CLAIMED).items(Collections.singletonMap(itemId, 1)).build();
+			.number(KIND_CLAIMED).items(Collections.singletonMap(itemId, 1)).id(r.id).build();
 	}
 
 	/** The owner's request is done: "'Fire cape' is done: the group has it all". */
 	static GroupEvent done(RequestList r, long now)
 	{
-		return GroupEvent.of(GroupEvent.Type.REQUEST, now, r.owner).text(r.name).number(KIND_DONE).build();
+		return GroupEvent.of(GroupEvent.Type.REQUEST, now, r.owner).text(r.name).number(KIND_DONE).id(r.id).build();
 	}
 
 	/** {@link EventText}'s line for a request event. */

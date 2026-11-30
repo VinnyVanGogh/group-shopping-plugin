@@ -1,0 +1,16 @@
+{
+  "namespace": "group-shopping",
+  "name": "createList",
+  "data": {
+    "v": 2,
+    "source": "gim-utilities",
+    "ref": "gear-7",
+    "name": "Raid supplies",
+    "solo": false,
+    "members": ["Ember", "Moss"],
+    "items": [
+      {"id": 385, "qty": 20},
+      {"id": 3024, "qty": 8}
+    ]
+  }
+}

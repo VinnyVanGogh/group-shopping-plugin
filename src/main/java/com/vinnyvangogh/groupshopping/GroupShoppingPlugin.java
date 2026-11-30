@@ -7,6 +7,7 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,11 +18,15 @@ import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.chat.ChatColorType;
 import net.runelite.client.chat.ChatMessageBuilder;
@@ -31,8 +36,16 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.OverlayMenuClicked;
+import net.runelite.client.events.PartyChanged;
 import net.runelite.client.events.PluginMessage;
+import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.party.PartyDataService;
+import net.runelite.client.party.PartyDataType;
+import net.runelite.client.party.PartyMember;
+import net.runelite.client.party.PartyService;
+import net.runelite.client.party.WSClient;
+import net.runelite.client.party.messages.UserSync;
 import net.runelite.http.api.item.ItemPrice;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
@@ -42,22 +55,24 @@ import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 /**
- * Group Shopping: GIM Utilities' Shopping tab as its own plugin. Shared shopping lists, quest presets, requests,
- * "Path to" through Shortest Path, the path stop card and the shop alert. GIM Utilities stays the group's transport
- * and memory ({@link ShoppingBridge}); this plugin never joins a party or writes a file of its own.
+ * Group Shopping: solo and group shopping lists, quest presets, requests, "Path to" through Shortest Path, the path
+ * stop card and the shop alert. A complete plugin on its own: it keeps its lists in its own config group
+ * ({@link ShoppingStore}), shares group lists over its own RuneLite Party message ({@link VvgGroupShoppingMessage})
+ * once the player has joined a party themselves, and answers other plugins through its public API
+ * ({@link ShoppingApi}).
  */
 @Slf4j
 @PluginDescriptor(
 	name = "Group Shopping",
 	// Frozen like the config group.
 	internalName = "group-shopping",
-	description = "Shared shopping lists, requests and Path to stops for your group (needs GIM Utilities)",
-	tags = {"shopping", "group", "ironman", "gim", "requests", "path"}
+	description = "Shopping lists for yourself or your party, with requests, quest presets and Path to stops",
+	tags = {"shopping", "group", "ironman", "gim", "requests", "path", "party", "quest"}
 )
 public class GroupShoppingPlugin extends Plugin
 {
-	/** Sent in {@code ready}. */
-	static final String VERSION = "1.0.0";
+	/** Sent in {@code started}. */
+	static final String VERSION = "2.0.0";
 	private static final String NAME = "Group Shopping";
 
 	@Inject
@@ -91,12 +106,21 @@ public class GroupShoppingPlugin extends Plugin
 	private EventBus eventBus;
 
 	@Inject
+	private PartyService partyService;
+
+	@Inject
+	private WSClient wsClient;
+
+	@Inject
+	private PartyDataService partyDataService;
+
+	@Inject
 	private Gson gson;
 
 	@Inject
 	private ScheduledExecutorService executor;
 
-	/** Bank tiles for "Path to" an item in group storage; read once. */
+	/** Bank tiles for "Path to" an item in a bank; read once. */
 	private final List<ItemPaths.Stop> banks = ItemPaths.loadBanks();
 	private volatile ShoppingService service;
 	private volatile PathSession paths;
@@ -117,8 +141,24 @@ public class GroupShoppingPlugin extends Plugin
 	protected void startUp()
 	{
 		migrateConfig();
-		ShoppingBridge bridge = new ShoppingBridge(eventBus::post);
-		ShoppingService s = new ShoppingService(gson, bridge, this::redraw);
+		wsClient.registerMessage(VvgGroupShoppingMessage.class);
+		// Party members' names only travel while some plugin asks for them; without the Party plugin, that is us.
+		partyDataService.subscribe(this, PartyDataType.CHARACTER_NAME);
+		ShoppingStore store = new ShoppingStore(new ShoppingStore.Prefs()
+		{
+			@Override
+			public String get(String profile, String key)
+			{
+				return configManager.getConfiguration(GroupShoppingConfig.GROUP, profile, key);
+			}
+
+			@Override
+			public void set(String profile, String key, String value)
+			{
+				configManager.setConfiguration(GroupShoppingConfig.GROUP, profile, key, value);
+			}
+		});
+		ShoppingService s = new ShoppingService(gson, out(), store);
 		service = s;
 		// Shortest Path is reached only through RuneLite's own PluginMessage: no reflection, no dependency.
 		paths = new PathSession(new ShortestPathBridge(pluginManager::getPlugins,
@@ -136,8 +176,8 @@ public class GroupShoppingPlugin extends Plugin
 			.build();
 		clientToolbar.addNavigation(navButton);
 		executor.execute(s::load);
-		// GIM may already be running: say we are here; it answers with a snapshot and the saved lists.
-		s.hello();
+		clientThread.invoke(() -> openProfile(s));
+		eventBus.post(ShoppingApi.message(ShoppingApi.STARTED, ShoppingApi.started(VERSION)));
 		redraw();
 	}
 
@@ -148,8 +188,11 @@ public class GroupShoppingPlugin extends Plugin
 		service = null;
 		if (s != null)
 		{
-			new ShoppingBridge(eventBus::post).send(ShoppingBridge.BYE, ShoppingBridge.bye());
+			s.save();
+			eventBus.post(ShoppingApi.message(ShoppingApi.STOPPING, ShoppingApi.stopping()));
 		}
+		wsClient.unregisterMessage(VvgGroupShoppingMessage.class);
+		partyDataService.unsubscribe(this, PartyDataType.values());
 		// Turning the plugin off takes its path with it.
 		PathSession p = paths;
 		paths = null;
@@ -171,7 +214,7 @@ public class GroupShoppingPlugin extends Plugin
 		panel = null;
 	}
 
-	/** GIM Utilities' Shopping settings, copied in once and only read (contract "Config migration"). */
+	/** Older Shopping settings, copied in once and only read (contract "Config migration"). */
 	private void migrateConfig()
 	{
 		ConfigMigration.copy(ConfigMigration.KEYS,
@@ -180,67 +223,160 @@ public class GroupShoppingPlugin extends Plugin
 			(k, v) -> configManager.setConfiguration(GroupShoppingConfig.GROUP, k, v));
 	}
 
-	@Subscribe
-	public void onPluginMessage(PluginMessage m)
-	{
-		ShoppingService s = service;
-		if (s == null || !ShoppingBridge.fromGim(m))
-		{
-			return;
-		}
-		Map<String, Object> data = new HashMap<>(m.getData());
-		// The bus posts on GIM's thread (client, executor or Swing): hop to the client thread.
-		clientThread.invokeLater(() -> handle(s, m.getName(), data));
-	}
-
-	private void handle(ShoppingService s, String name, Map<String, Object> data)
+	/** Client thread: the logged-in character's book, then the one-time import if it has not run for them. */
+	private void openProfile(ShoppingService s)
 	{
 		if (s != service)
 		{
 			return;
 		}
-		switch (name)
+		s.openProfile(configManager.getRSProfileKey());
+		askForImport(s);
+	}
+
+	/** Asks for older saved lists; the answer (if any plugin still holds some) arrives as a {@code restore}. */
+	private void askForImport(ShoppingService s)
+	{
+		if (s.wantsImport())
 		{
-			case ShoppingBridge.HELLO:
-				s.hello();
-				break;
-			case ShoppingBridge.SNAPSHOT:
-				s.snapshot(ShoppingBridge.snapshot(data));
-				break;
-			case ShoppingBridge.PARTY:
-				String payload = ShoppingBridge.payload(data);
-				if (payload != null)
-				{
-					s.party(ShoppingBridge.string(data.get("member")), payload);
-				}
-				break;
-			case ShoppingBridge.JOINED:
-				s.joined();
-				break;
-			case ShoppingBridge.RESTORE:
-				s.restore(ShoppingBridge.cache(data));
-				break;
-			case ShoppingBridge.ADD:
-				ShoppingBridge.Add a = ShoppingBridge.add(data);
-				if (a != null)
-				{
-					s.add(a);
-				}
-				break;
-			case ShoppingBridge.OPEN:
-				NavigationButton b = navButton;
-				if (b != null)
-				{
-					SwingUtilities.invokeLater(() -> clientToolbar.openPanel(b));
-				}
-				break;
-			case ShoppingBridge.BYE:
-				s.gimStopped();
-				break;
-			default:
-				break;
+			eventBus.post(ShoppingApi.message(ShoppingApi.LEGACY_READY, ShoppingApi.legacyReady(VERSION)));
 		}
 	}
+
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged e)
+	{
+		ShoppingService s = service;
+		if (s != null)
+		{
+			clientThread.invokeLater(() -> openProfile(s));
+		}
+	}
+
+	// ---- The party ----
+
+	@Subscribe
+	public void onVvgGroupShoppingMessage(VvgGroupShoppingMessage m)
+	{
+		ShoppingService s = service;
+		PartyMember local = partyService.getLocalMember();
+		if (s == null || local != null && local.getMemberId() == m.getMemberId())
+		{
+			return;
+		}
+		PartyMember from = partyService.getMemberById(m.getMemberId());
+		String name = from == null ? null : from.getDisplayName();
+		String payload = m.getPayload();
+		// The party posts on its own thread: hop to the client thread.
+		clientThread.invokeLater(() ->
+		{
+			if (s == service)
+			{
+				s.party(name, payload);
+			}
+		});
+	}
+
+	/** Someone joined and asked for everyone's state: they get every group list. */
+	@Subscribe
+	public void onUserSync(UserSync e)
+	{
+		resend();
+	}
+
+	@Subscribe
+	public void onPartyChanged(PartyChanged e)
+	{
+		resend();
+	}
+
+	private void resend()
+	{
+		ShoppingService s = service;
+		if (s != null)
+		{
+			clientThread.invokeLater(s::joined);
+		}
+	}
+
+	/** The party's names as RuneLite knows them; members whose name has not arrived yet are left out. */
+	private List<String> partyNames()
+	{
+		List<String> names = new ArrayList<>();
+		if (!partyService.isInParty())
+		{
+			return names;
+		}
+		for (PartyMember m : partyService.getMembers())
+		{
+			String n = m.getDisplayName();
+			if (n != null && !n.isEmpty())
+			{
+				names.add(n);
+			}
+		}
+		return names;
+	}
+
+	// ---- The public API ----
+
+	@Subscribe
+	public void onPluginMessage(PluginMessage m)
+	{
+		ShoppingService s = service;
+		ShoppingApi.Kind kind = ShoppingApi.kind(m);
+		if (s == null || kind == ShoppingApi.Kind.IGNORE)
+		{
+			return;
+		}
+		Map<String, Object> data = new HashMap<>(m.getData());
+		String name = m.getName();
+		// The bus posts on the caller's thread (client, executor or Swing): hop to the client thread.
+		clientThread.invokeLater(() ->
+		{
+			if (s != service)
+			{
+				return;
+			}
+			if (kind == ShoppingApi.Kind.LEGACY)
+			{
+				legacy(s, name, data);
+				return;
+			}
+			switch (name)
+			{
+				case ShoppingApi.HELLO:
+					eventBus.post(ShoppingApi.message(ShoppingApi.STARTED, ShoppingApi.started(VERSION)));
+					break;
+				case ShoppingApi.OPEN:
+					NavigationButton b = navButton;
+					if (b != null)
+					{
+						SwingUtilities.invokeLater(() -> clientToolbar.openPanel(b));
+					}
+					break;
+				default:
+					s.api(name, data);
+					redraw();
+					break;
+			}
+		});
+	}
+
+	/** The one-time import: older saved lists, read once and merged; nothing is said in game. */
+	private void legacy(ShoppingService s, String name, Map<String, Object> data)
+	{
+		if (ShoppingApi.LEGACY_HELLO.equals(name))
+		{
+			askForImport(s);
+		}
+		else if (ShoppingApi.LEGACY_RESTORE.equals(name) && s.importLegacy(ShoppingApi.legacyRestore(data)))
+		{
+			eventBus.post(ShoppingApi.message(ShoppingApi.LEGACY_BYE, ShoppingApi.legacyBye()));
+		}
+	}
+
+	// ---- The game ----
 
 	@Subscribe
 	public void onGameTick(GameTick tick)
@@ -252,12 +388,60 @@ public class GroupShoppingPlugin extends Plugin
 		}
 		Player me = client.getLocalPlayer();
 		here = me == null ? null : me.getWorldLocation();
+		s.banners(config.requestBanners());
+		s.group(me == null ? "" : me.getName(), partyService.isInParty(), partyNames());
 		s.tick(game, here, this::tell, config.shoppingShopAlert());
 		if (ItemPaths.movedFar(drawnFrom, here))
 		{
 			drawnFrom = here;
 			redraw();
 		}
+	}
+
+	/** This player's bank, inventory and worn items: what the lists count as already held. */
+	@Subscribe
+	public void onItemContainerChanged(ItemContainerChanged e)
+	{
+		ShoppingService s = service;
+		String where = where(e.getContainerId());
+		if (s == null || where == null)
+		{
+			return;
+		}
+		s.holding(where, counts(e.getItemContainer()));
+	}
+
+	static String where(int containerId)
+	{
+		switch (containerId)
+		{
+			case InventoryID.BANK:
+				return "Bank";
+			case InventoryID.INV:
+				return "Inventory";
+			case InventoryID.WORN:
+				return "Worn";
+			default:
+				return null;
+		}
+	}
+
+	private Map<Integer, Integer> counts(ItemContainer c)
+	{
+		Map<Integer, Integer> out = new LinkedHashMap<>();
+		if (c == null)
+		{
+			return out;
+		}
+		for (Item i : c.getItems())
+		{
+			if (i.getId() > 0 && i.getQuantity() > 0)
+			{
+				out.merge(itemManager.canonicalize(i.getId()), i.getQuantity(),
+					(a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
+			}
+		}
+		return out;
 	}
 
 	@Subscribe
@@ -279,6 +463,40 @@ public class GroupShoppingPlugin extends Plugin
 		return said;
 	}
 
+	/** Where the service sends things. */
+	private ShoppingService.Out out()
+	{
+		return new ShoppingService.Out()
+		{
+			@Override
+			public void party(String payload)
+			{
+				if (partyService.isInParty())
+				{
+					partyService.send(new VvgGroupShoppingMessage(payload));
+				}
+			}
+
+			@Override
+			public void api(String name, Map<String, Object> data)
+			{
+				eventBus.post(ShoppingApi.message(name, data));
+			}
+
+			@Override
+			public void banner(String text)
+			{
+				clientThread.invoke(() -> tell(text));
+			}
+
+			@Override
+			public void changed()
+			{
+				redraw();
+			}
+		};
+	}
+
 	/** Rebuilds the view and hands it to the panel. Any thread. */
 	private void redraw()
 	{
@@ -289,8 +507,7 @@ public class GroupShoppingPlugin extends Plugin
 			return;
 		}
 		ShoppingTab.View view = view(s);
-		boolean gim = s.connected();
-		SwingUtilities.invokeLater(() -> p.render(view, gim));
+		SwingUtilities.invokeLater(() -> p.render(view));
 	}
 
 	private ShoppingTab.View view(ShoppingService s)
@@ -317,10 +534,17 @@ public class GroupShoppingPlugin extends Plugin
 		{
 			@Override
 			public boolean addList(String name, String preset, List<String> picks, List<String> members,
-				Map<Integer, Integer> items)
+				Map<Integer, Integer> items, boolean solo)
 			{
 				ShoppingService s = service;
-				return s != null && s.addShoppingList(name, preset, picks, members, items);
+				return s != null && s.addShoppingList(name, preset, picks, members, items, solo);
+			}
+
+			@Override
+			public boolean shareList(String id)
+			{
+				ShoppingService s = service;
+				return s != null && s.shareShoppingList(id);
 			}
 
 			@Override
@@ -407,7 +631,7 @@ public class GroupShoppingPlugin extends Plugin
 			{
 				String mine = configManager.getRSProfileConfiguration(GroupShoppingConfig.GROUP,
 					ConfigMigration.KEY_OPEN);
-				// GIM's per-character value, read-only, until this plugin saves its own.
+				// The older per-character value, read-only, until this plugin saves its own.
 				return mine != null ? mine
 					: configManager.getRSProfileConfiguration(ConfigMigration.GIM_GROUP, ConfigMigration.KEY_OPEN);
 			}

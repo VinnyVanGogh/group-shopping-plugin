@@ -25,9 +25,12 @@ final class GroupEvent
 	final String detail;
 	final long number;
 	final Map<Integer, Integer> items;
+	/** The request's id; empty when not known. */
+	final String id;
 
 	private GroupEvent(Builder b)
 	{
+		this.id = b.id == null ? "" : b.id;
 		this.type = b.type;
 		this.at = b.at;
 		this.member = b.member == null ? "" : b.member;
@@ -65,6 +68,7 @@ final class GroupEvent
 		private String detail = "";
 		private long number;
 		private Map<Integer, Integer> items = Collections.emptyMap();
+		private String id = "";
 
 		private Builder(Type type, long at, String member)
 		{
@@ -88,6 +92,12 @@ final class GroupEvent
 		Builder number(long v)
 		{
 			this.number = v;
+			return this;
+		}
+
+		Builder id(String v)
+		{
+			this.id = v;
 			return this;
 		}
 

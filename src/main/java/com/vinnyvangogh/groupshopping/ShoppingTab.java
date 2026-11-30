@@ -47,8 +47,12 @@ final class ShoppingTab
 	/** What the tab's buttons do; each false when refused. */
 	interface Actions
 	{
+		/** A group list for {@code members}, or with {@code solo} this player's own list, kept on this client. */
 		boolean addList(String name, String preset, List<String> picks, List<String> members,
-			Map<Integer, Integer> items);
+			Map<Integer, Integer> items, boolean solo);
+
+		/** Makes a solo list a group list for the party. */
+		boolean shareList(String id);
 
 		boolean renameList(String id, String name);
 
@@ -87,6 +91,13 @@ final class ShoppingTab
 	static final int MAX_HITS = 10;
 	private static final Color MUTED = ShopCards.MUTED;
 	private static final Color DONE = ShopCards.DONE;
+	static final String EMPTY_TEXT = "Add one below: a build milestone, like Mithril gloves for a 1 Defence pure,"
+		+ " your own items, or a request your party fills for you. Keep a list to yourself, or share it with your"
+		+ " RuneLite party.";
+	static final String NO_PARTY_TEXT = "Not in a RuneLite party: shared lists and requests stay on this client"
+		+ " until you join one. Your own lists work either way.";
+	static final String NEWER_TEXT = "This list was made in a newer version of Group Shopping: update to see its"
+		+ " items.";
 	private static final String CUSTOM = "Custom list";
 	private static final String REQUEST = "Request: ask the group";
 	/** Entries before the presets in the kind box: custom, then request. */
@@ -159,7 +170,8 @@ final class ShoppingTab
 			}
 			for (ShoppingBoard.Card c : cards)
 			{
-				s.append('|').append(c.list.id).append(c.list.rev).append(c.progressUnknown).append(c.itemsUnknown)
+				s.append('|').append(c.list.id).append(c.list.rev).append(c.list.solo).append(c.progressUnknown)
+					.append(c.itemsUnknown)
 					.append(paths == null ? "" : first(paths.next(c)));
 				for (ShoppingBoard.Row r : c.rows)
 				{
@@ -237,9 +249,7 @@ final class ShoppingTab
 		if (v.cards.isEmpty() && v.requests.isEmpty())
 		{
 			tab.add(GroupShoppingPanel.heading("No shopping lists yet"));
-			tab.add(ShopCards.tabText("Add one below: a build milestone, like Mithril gloves for a 1 Defence"
-				+ " pure, your own items, or a request the group fills for you. Every member running GIM Utilities"
-				+ " sees it.", MUTED));
+			tab.add(ShopCards.tabText(EMPTY_TEXT, MUTED));
 		}
 		if (!v.cards.isEmpty())
 		{
@@ -251,7 +261,7 @@ final class ShoppingTab
 		}
 		if (!v.syncing)
 		{
-			tab.add(ShopCards.tabText("Not in group sync: lists stay on this client until you join.", MUTED));
+			tab.add(ShopCards.tabText(NO_PARTY_TEXT, MUTED));
 		}
 		tab.add(form.panel(v));
 		drawHistory(tab, v.history);
@@ -369,12 +379,12 @@ final class ShoppingTab
 		return wrap;
 	}
 
-	/** "For Alice, Bob. Added by Bob, 5 min ago." or "... Renamed by Alice, ...". */
+	/** "For Alice, Bob. Added by Bob, 5 min ago.", "... Renamed by Alice, ..." or "Just you, not shared. ...". */
 	static String byline(ShoppingList l, long now)
 	{
 		String what = ShoppingList.ADDED.equals(l.action) ? "Added" : capital(l.action);
-		return "For " + String.join(", ", l.members) + ". " + what + " by " + l.by + ", " + BoostText.ago(now, l.at)
-			+ ".";
+		String who = l.solo ? "Just you, not shared. " : "For " + String.join(", ", l.members) + ". ";
+		return who + what + (l.solo ? "" : " by " + l.by) + ", " + BoostText.ago(now, l.at) + ".";
 	}
 
 	private static String capital(String s)
@@ -392,7 +402,7 @@ final class ShoppingTab
 		}
 		if (!c.list.custom() && c.preset == null)
 		{
-			out.add("This list is from a newer GIM Utilities: update to see its items.");
+			out.add(NEWER_TEXT);
 		}
 		if (!c.progressUnknown.isEmpty())
 		{
@@ -573,9 +583,15 @@ final class ShoppingTab
 				}
 			}));
 		}
+		if (l.solo)
+		{
+			row.add(Ui.button("Share", "Share this list with your RuneLite party", () ->
+				say(actions.shareList(l.id) ? null : "Not shared: log in first.")));
+		}
 		row.add(Ui.button("Remove", null, () ->
 		{
-			if (JOptionPane.showConfirmDialog(row, "Remove '" + l.name + "' for the whole group?", "Remove list",
+			String ask = l.solo ? "Remove '" + l.name + "'?" : "Remove '" + l.name + "' for the whole party?";
+			if (JOptionPane.showConfirmDialog(row, ask, "Remove list",
 				JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION)
 			{
 				say(actions.removeList(l.id) ? null : "Not removed: log in first.");
@@ -605,6 +621,9 @@ final class ShoppingTab
 		private final JPanel staged = new GroupShoppingPanel.Column();
 		private final JPanel custom = new GroupShoppingPanel.Column();
 		private final JPanel members = new GroupShoppingPanel.Column();
+		/** Off: a solo list, just this player's and kept on this client. */
+		private final JCheckBox shared = new JCheckBox("Share with my party", false);
+		private Boolean lastSyncing;
 		private final JLabel forLabel = ShopCards.tabText("For:", MUTED);
 		private final JLabel nameLabel = ShopCards.tabText("Name", MUTED);
 		private final Map<Integer, Integer> stagedItems = new LinkedHashMap<>();
@@ -622,6 +641,8 @@ final class ShoppingTab
 			panel.add(picks);
 			buildCustom();
 			panel.add(custom);
+			panel.add(shared);
+			shared.addActionListener(e -> showKind());
 			panel.add(forLabel);
 			panel.add(members);
 			panel.add(Ui.wide(Ui.button("Add list", null, this::submit)));
@@ -666,6 +687,13 @@ final class ShoppingTab
 					members.add(box);
 				}
 			}
+			// In a party a new list is shared by default; out of one it is the player's own.
+			if (lastSyncing == null || lastSyncing != v.syncing)
+			{
+				lastSyncing = v.syncing;
+				shared.setSelected(v.syncing);
+				showKind();
+			}
 			return panel;
 		}
 
@@ -690,8 +718,9 @@ final class ShoppingTab
 		{
 			ShopPresets.Preset p = selected();
 			custom.setVisible(p == null);
-			forLabel.setVisible(!request());
-			members.setVisible(!request());
+			shared.setVisible(!request());
+			forLabel.setVisible(!request() && shared.isSelected());
+			members.setVisible(!request() && shared.isSelected());
 			nameLabel.setText("<html>" + (request() ? "Name (blank: your name's requests)" : "Name") + "</html>");
 			picks.removeAll();
 			pickBoxes.clear();
@@ -777,17 +806,18 @@ final class ShoppingTab
 				say(problem);
 				return;
 			}
+			boolean solo = !shared.isSelected();
 			boolean ok = p == null
-				? actions.addList(name.getText(), "", Collections.emptyList(), ticked(memberBoxes), stagedItems)
-				: actions.addList(p.name(), p.id(), ticked(pickBoxes), ticked(memberBoxes), Collections.emptyMap());
+				? actions.addList(name.getText(), "", Collections.emptyList(), ticked(memberBoxes), stagedItems, solo)
+				: actions.addList(p.name(), p.id(), ticked(pickBoxes), ticked(memberBoxes), Collections.emptyMap(),
+					solo);
 			if (ok && p == null)
 			{
 				name.setText("");
 				stagedItems.clear();
 				redrawStaged();
 			}
-			say(ok ? null : "Not added: log in first (the group holds at most " + ShoppingSync.MAX_LISTS
-				+ " lists).");
+			say(ok ? null : "Not added: log in first (at most " + ShoppingSync.MAX_LISTS + " lists).");
 		}
 
 		private void submitRequest()
@@ -811,7 +841,7 @@ final class ShoppingTab
 		/** Why the form cannot be sent as it is, or null. */
 		private String problem(ShopPresets.Preset p)
 		{
-			if (ticked(memberBoxes).isEmpty())
+			if (shared.isSelected() && ticked(memberBoxes).isEmpty())
 			{
 				return "Tick at least one member the list is for.";
 			}

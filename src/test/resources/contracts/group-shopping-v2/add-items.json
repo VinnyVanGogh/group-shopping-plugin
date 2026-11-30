@@ -1,0 +1,13 @@
+{
+  "namespace": "group-shopping",
+  "name": "addItems",
+  "data": {
+    "v": 2,
+    "source": "gim-utilities",
+    "ref": "gear-8",
+    "name": "Shopping",
+    "items": {
+      "385": 5
+    }
+  }
+}

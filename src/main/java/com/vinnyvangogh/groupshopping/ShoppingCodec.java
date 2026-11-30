@@ -36,6 +36,8 @@ final class ShoppingCodec
 	static final String QUESTS = "qstate";
 	static final String REQUEST = "req";
 	static final String CLAIM = "rqc";
+	/** One request event (made, claimed, done) for the group's banners; never kept. */
+	static final String EVENT = "rqev";
 	/** Well over the bundled data's quest count; a newer build's extra names are read and then dropped. */
 	static final int MAX_QUESTS = 300;
 
@@ -50,7 +52,7 @@ final class ShoppingCodec
 		{
 			return false;
 		}
-		for (String kind : new String[]{SHOP, QUESTS, REQUEST, CLAIM})
+		for (String kind : new String[]{SHOP, QUESTS, REQUEST, CLAIM, EVENT})
 		{
 			if (payload.contains("\"k\":\"" + kind + "\""))
 			{
@@ -67,6 +69,7 @@ final class ShoppingCodec
 		final QuestProgress quests;
 		final RequestList request;
 		final RequestClaim claim;
+		final GroupEvent event;
 
 		Message(ShoppingList list, QuestProgress quests)
 		{
@@ -75,10 +78,16 @@ final class ShoppingCodec
 
 		Message(ShoppingList list, QuestProgress quests, RequestList request, RequestClaim claim)
 		{
+			this(list, quests, request, claim, null);
+		}
+
+		Message(ShoppingList list, QuestProgress quests, RequestList request, RequestClaim claim, GroupEvent event)
+		{
 			this.list = list;
 			this.quests = quests;
 			this.request = request;
 			this.claim = claim;
+			this.event = event;
 		}
 	}
 
@@ -137,6 +146,28 @@ final class ShoppingCodec
 		}
 		o.addProperty("c", l.created);
 		o.addProperty("cb", l.createdBy);
+		if (l.solo)
+		{
+			// Only ever written to this client's own saved state: a solo list is never sent.
+			o.addProperty("solo", true);
+		}
+		return gson.toJson(o);
+	}
+
+	/** One request event of the sender's own (made, claimed, done), for the group's in-game banners. */
+	static String encode(Gson gson, GroupEvent e)
+	{
+		JsonObject o = header(EVENT);
+		o.addProperty("kind", e.number);
+		o.addProperty("id", e.id);
+		o.addProperty("m", e.member);
+		o.addProperty("n", e.text);
+		o.addProperty("d", e.detail);
+		if (!e.items.isEmpty())
+		{
+			o.addProperty("i", e.items.keySet().iterator().next());
+		}
+		o.addProperty("ts", e.at);
 		return gson.toJson(o);
 	}
 
@@ -182,6 +213,9 @@ final class ShoppingCodec
 				return c == null ? null : new Message(null, null, null, c);
 			case QUESTS:
 				return new Message(null, QuestProgress.of(names(in.get("f")), names(in.get("s"))));
+			case EVENT:
+				GroupEvent e = event(in);
+				return e == null ? null : new Message(null, null, null, null, e);
 			default:
 				return null;
 		}
@@ -200,7 +234,29 @@ final class ShoppingCodec
 		boolean removed = flag(in, "x");
 		return new ShoppingList(id, string(in, "n"), string(in, "p"), names(in.get("pk")), names(in.get("m")),
 			ItemCounts.fromJson(in.get("i"), ShoppingList.MAX_ITEMS), rev, at, string(in, "by"), string(in, "a"),
-			removed, created == null ? at : created, string(in, "cb"));
+			removed, created == null ? at : created, string(in, "cb"), flag(in, "solo"));
+	}
+
+	/** A request event; null when its kind is not one, or it names no member. */
+	private static GroupEvent event(JsonObject in)
+	{
+		Long kind = ItemCounts.longValue(in.get("kind"));
+		Long at = ItemCounts.longValue(in.get("ts"));
+		String member = string(in, "m");
+		if (kind == null || kind < RequestBoard.KIND_MADE || kind > RequestBoard.KIND_DONE || at == null || at <= 0
+			|| member.trim().isEmpty())
+		{
+			return null;
+		}
+		GroupEvent.Builder b = GroupEvent.of(GroupEvent.Type.REQUEST, at, ShoppingList.cap(member, ShoppingList.MAX_TEXT))
+			.text(string(in, "n")).detail(string(in, "d")).number(kind)
+			.id(ShoppingList.validId(string(in, "id")) ? string(in, "id") : "");
+		Long item = ItemCounts.longValue(in.get("i"));
+		if (item != null && item > 0 && item < ItemCounts.MAX_ITEM_ID)
+		{
+			b.items(java.util.Collections.singletonMap(item.intValue(), 1));
+		}
+		return b.build();
 	}
 
 	private static RequestList request(JsonObject in)

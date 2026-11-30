@@ -58,7 +58,13 @@ final class ShoppingFixture
 
 		@Override
 		public boolean addList(String name, String preset, List<String> picks, List<String> members,
-			Map<Integer, Integer> items)
+			Map<Integer, Integer> items, boolean solo)
+		{
+			return true;
+		}
+
+		@Override
+		public boolean shareList(String id)
 		{
 			return true;
 		}
@@ -149,9 +155,9 @@ final class ShoppingFixture
 	/** Shows {@code view} in a fresh panel. EDT. */
 	ShoppingFixture show(ShoppingTab.View view)
 	{
-		ShoppingTab tab = new ShoppingTab(actions, items(), () -> panel.render(view, true));
+		ShoppingTab tab = new ShoppingTab(actions, items(), () -> panel.render(view));
 		panel = new ShoppingPanel(tab);
-		panel.render(view, true);
+		panel.render(view);
 		ui = new SwingDriver(panel);
 		ui.layout(PANEL_WIDTH);
 		return this;
@@ -183,15 +189,26 @@ final class ShoppingFixture
 	/** A custom "cox" list for two (coal done), the "Ancient Magicks" preset, and one request of Moss's. */
 	static ShoppingTab.View shoppingScene()
 	{
+		return shoppingScene(true);
+	}
+
+	/** The same scene in a party ({@code syncing}) or out of one, plus a solo list of this player's own. */
+	static ShoppingTab.View shoppingScene(boolean syncing)
+	{
 		long now = System.currentTimeMillis();
 		com.google.gson.Gson gson = new com.google.gson.Gson();
 		Map<Integer, Integer> cox = items(DRAGON_WARHAMMER, 1, SHARK, 20, PRAYER_POT_4, 10, SUPER_RESTORE_4, 8,
 			COAL, 5);
-		List<ShoppingList> lists = Arrays.asList(
+		List<ShoppingList> lists = new java.util.ArrayList<>(Arrays.asList(
 			ShoppingList.create("cox", "", Collections.emptyList(), Arrays.asList(SELF, MOSS), cox, MOSS,
 				now - 2 * MIN),
 			ShoppingList.create("Ancient Magicks", "ancient-magicks", Collections.emptyList(),
-				Collections.singletonList(SELF), Collections.emptyMap(), MOSS, now - 5 * MIN));
+				Collections.singletonList(SELF), Collections.emptyMap(), MOSS, now - 5 * MIN)));
+		if (!syncing)
+		{
+			lists.add(ShoppingList.createSolo("My errands", "", Collections.emptyList(), items(LOBSTER, 4), SELF,
+				now - MIN));
+		}
 		Map<String, Map<Integer, Long>> held = new LinkedHashMap<>();
 		Map<Integer, Long> mine = new LinkedHashMap<>();
 		mine.put(SHARK, 12L);
@@ -211,6 +228,7 @@ final class ShoppingFixture
 		List<RequestBoard.Card> requests = Collections.singletonList(
 			RequestBoard.card(ask, Collections.emptyList(), holdings, ShoppingFixture::name));
 		return new ShoppingTab.View(ShoppingBoard.of(lists, in), presets.presets(),
-			Arrays.asList(SELF, MOSS), Collections.emptyList(), true, true, requests, SELF, null, "");
+			syncing ? Arrays.asList(SELF, MOSS) : Collections.singletonList(SELF), Collections.emptyList(), true,
+			syncing, requests, SELF, null, "");
 	}
 }

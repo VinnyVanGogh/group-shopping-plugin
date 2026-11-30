@@ -144,15 +144,29 @@ public class ShoppingTabUiTest
 	}
 
 	@Test
-	public void withoutGimItSaysWhatIsNeeded()
+	public void outOfAPartyEverythingStillWorksAndSaysSo()
 	{
 		SwingDriver.onEdt(() ->
 		{
-			ShoppingFixture f = shopping(ShoppingFixture.shoppingScene(), null);
-			f.panel.render(ShoppingFixture.shoppingScene(), false);
+			ShoppingFixture f = shopping(ShoppingFixture.shoppingScene(false), null);
 			f.ui.layout(WIDTH);
-			f.ui.assertShows("GIM Utilities needed");
-			f.ui.assertHides("cox");
+			f.ui.assertShows("Not in a RuneLite party");
+			f.ui.assertShows("cox");
+			f.ui.assertShows("My errands");
+			f.ui.assertHides("GIM");
+		});
+	}
+
+	@Test
+	public void aSoloListSaysSoAndCanBeShared()
+	{
+		SwingDriver.onEdt(() ->
+		{
+			ShoppingFixture f = shopping(ShoppingFixture.shoppingScene(false), null);
+			f.ui.layout(WIDTH);
+			click(f, f.ui.label("My errands"));
+			f.ui.assertShows("Just you, not shared");
+			assertNotNull(f.ui.button("Share"));
 		});
 	}
 

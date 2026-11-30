@@ -1,0 +1,8 @@
+{
+  "namespace": "group-shopping",
+  "name": "hello",
+  "data": {
+    "v": 2,
+    "source": "quest-route"
+  }
+}

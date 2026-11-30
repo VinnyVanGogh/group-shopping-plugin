@@ -12,8 +12,9 @@ import net.runelite.client.ui.PluginPanel;
  */
 final class ShoppingPanel extends PluginPanel
 {
-	static final String NEEDS_GIM = "Group Shopping shares lists through GIM Utilities. Install or turn on GIM"
-		+ " Utilities (from the Plugin Hub) and join your group's sync.";
+	static final String NEEDS_GIM = "Group Shopping shares lists through GIM Utilities. It needs the GIM Utilities"
+		+ " update that adds Group Shopping support (coming to the Plugin Hub soon). Once you have it, turn GIM"
+		+ " Utilities on and join your group's sync.";
 
 	private final ShoppingTab tab;
 	private final JPanel body = new JPanel();

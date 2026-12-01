@@ -27,3 +27,6 @@ docs/measurements/*.csv
 
 # Performance reports and per-commit history (./gradlew perfReport).
 .perf/
+
+# Local opt-in marker for PanelShotsTest (Board review screenshots).
+docs/images/.shots

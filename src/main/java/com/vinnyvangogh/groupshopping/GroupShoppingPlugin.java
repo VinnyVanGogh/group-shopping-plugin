@@ -26,6 +26,8 @@ import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.chat.ChatColorType;
@@ -411,12 +413,23 @@ public class GroupShoppingPlugin extends Plugin
 		s.holding(where, counts(e.getItemContainer()));
 	}
 
+	/** The bank interface opening: once per open, the lists are checked again against what the bank now holds. */
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded e)
+	{
+		ShoppingService s = service;
+		if (s != null && e.getGroupId() == InterfaceID.BANKMAIN)
+		{
+			s.bankOpened();
+		}
+	}
+
 	static String where(int containerId)
 	{
 		switch (containerId)
 		{
 			case InventoryID.BANK:
-				return "Bank";
+				return ShoppingService.BANK;
 			case InventoryID.INV:
 				return "Inventory";
 			case InventoryID.WORN:

@@ -254,10 +254,14 @@ final class ShoppingTab
 		if (!v.cards.isEmpty())
 		{
 			tab.add(GroupShoppingPanel.heading("Lists"));
+			if (bankUnseen(v.cards, v.self))
+			{
+				tab.add(ShopCards.tabText(BANK_UNSEEN_TEXT, ColorScheme.BRAND_ORANGE));
+			}
 		}
 		for (ShoppingBoard.Card c : v.cards)
 		{
-			tab.add(card(c, v.paths));
+			tab.add(card(c, v.paths, v.self));
 		}
 		if (!v.syncing)
 		{
@@ -300,7 +304,7 @@ final class ShoppingTab
 	// ---- A list ----
 
 	/** Folded: the header and its preview. Open: who it is for, its buttons, still-needed items, then "N done". */
-	private JPanel card(ShoppingBoard.Card c, ItemPaths.Planner paths)
+	private JPanel card(ShoppingBoard.Card c, ItemPaths.Planner paths, String self)
 	{
 		String key = ShopFolds.list(c.list.id);
 		boolean open = isOpen(key);
@@ -327,7 +331,7 @@ final class ShoppingTab
 			box.add(new ShopCards.Wrap("For: " + String.join(", ", PathStopPlan.supplies(c, tour.get(0), paths)),
 				MUTED, ShopCards.CARD_TEXT));
 		}
-		for (String line : warnings(c))
+		for (String line : warnings(c, self))
 		{
 			box.add(new ShopCards.Wrap(line, ColorScheme.BRAND_ORANGE, ShopCards.CARD_TEXT));
 		}
@@ -393,7 +397,7 @@ final class ShoppingTab
 	}
 
 	/** The preset's note, then what this client does not know. */
-	static List<String> warnings(ShoppingBoard.Card c)
+	static List<String> warnings(ShoppingBoard.Card c, String self)
 	{
 		List<String> out = new ArrayList<>();
 		if (c.preset != null && !c.preset.note().isEmpty())
@@ -409,11 +413,44 @@ final class ShoppingTab
 			out.add("No quest progress from " + String.join(", ", c.progressUnknown)
 				+ " yet: every quest counts for them until their client sends it.");
 		}
-		if (!c.itemsUnknown.isEmpty())
+		// This player's own unknown holdings are the one "open your bank" line above the lists, not a warning each.
+		List<String> others = new ArrayList<>();
+		for (String m : c.itemsUnknown)
 		{
-			out.add(String.join(", ", c.itemsUnknown) + " share no items, so what they hold is not counted.");
+			if (!isSelf(m, self))
+			{
+				others.add(m);
+			}
+		}
+		if (!others.isEmpty())
+		{
+			out.add(String.join(", ", others) + " share no items, so what they hold is not counted.");
 		}
 		return out;
+	}
+
+	/** Shown once above the lists while this player's bank has never been seen. */
+	static final String BANK_UNSEEN_TEXT = "Open your bank once so I know what you have.";
+
+	private static boolean isSelf(String member, String self)
+	{
+		return self != null && !self.isEmpty() && GroupMembers.key(member).equals(GroupMembers.key(self));
+	}
+
+	/** True when a list is waiting on this player's holdings, which are unknown until a bank has been seen. */
+	static boolean bankUnseen(List<ShoppingBoard.Card> cards, String self)
+	{
+		for (ShoppingBoard.Card c : cards)
+		{
+			for (String m : c.itemsUnknown)
+			{
+				if (isSelf(m, self))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/**

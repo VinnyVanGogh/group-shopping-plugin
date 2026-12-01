@@ -1,0 +1,105 @@
+package com.vinnyvangogh.groupshopping;
+
+import com.vinnyvangogh.testkit.ui.RuneLiteLook;
+import com.vinnyvangogh.testkit.ui.SwingDriver;
+import java.awt.Component;
+import java.awt.Container;
+import javax.swing.JScrollPane;
+import javax.swing.ScrollPaneConstants;
+import javax.swing.JLabel;
+import net.runelite.client.ui.PluginPanel;
+import org.junit.Assume;
+import org.junit.Before;
+import org.junit.Test;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+/** Board 2026-11-30: nobody scrolls right. The panel never asks for more than the sidebar, however long the names. */
+public class ShoppingPanelWidthTest
+{
+	private static final int WIDTH = PluginPanel.PANEL_WIDTH;
+	private static final String LONG_LIST = "AVeryLongListNameWithNoSpacesAtAllThatKeepsGoingAndGoingPastTheSidebarEdge";
+	private static final String LONG_MEMBER = "AnExtremelyLongPartyMemberDisplayNameThatNeverEnds";
+
+	@Before
+	public void lookLikeRuneLite()
+	{
+		try
+		{
+			SwingDriver.onEdt(RuneLiteLook::install);
+			SwingDriver.onEdt(() -> new JLabel("x").getPreferredSize());
+			org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
+		}
+		catch (Throwable t)
+		{
+			Assume.assumeNoException("fonts or Mockito unavailable", t);
+		}
+	}
+
+	private static ShoppingFixture longNames(boolean syncing)
+	{
+		return new ShoppingFixture().show(ShoppingFixture.shoppingScene(syncing, LONG_LIST, LONG_MEMBER));
+	}
+
+	@Test
+	public void preferredWidthStaysWithinTheSidebarWithLongNames()
+	{
+		SwingDriver.onEdt(() ->
+		{
+			ShoppingFixture f = longNames(true);
+			assertTrue("folded: " + f.panel.getPreferredSize(), f.panel.getPreferredSize().width <= WIDTH);
+			f.ui.click(f.ui.label(LONG_LIST));
+			f.ui.layout(WIDTH);
+			assertTrue("open: " + f.panel.getPreferredSize(), f.panel.getPreferredSize().width <= WIDTH);
+			assertTrue(widest(f.panel) + " is wider than the sidebar", widest(f.panel) <= WIDTH);
+		});
+	}
+
+	@Test
+	public void noContentIsWiderThanThePanelWhenNarrowedToo()
+	{
+		SwingDriver.onEdt(() ->
+		{
+			ShoppingFixture f = longNames(false);
+			f.ui.layout(WIDTH);
+			assertTrue(widest(f.panel) <= WIDTH);
+		});
+	}
+
+	@Test
+	public void scrollsUpAndDownOnly()
+	{
+		SwingDriver.onEdt(() ->
+		{
+			ShoppingFixture f = longNames(true);
+			JScrollPane scroll = new SwingDriver(f.panel).all(JScrollPane.class).get(0);
+			assertEquals(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER, scroll.getHorizontalScrollBarPolicy());
+			assertTrue(((javax.swing.Scrollable) scroll.getViewport().getView()).getScrollableTracksViewportWidth());
+		});
+	}
+
+	/** The furthest right edge, in the panel's own coordinates, of any visible component laid out below it. */
+	private static int widest(Container root)
+	{
+		return right(root, root);
+	}
+
+	private static int right(Container root, Container parent)
+	{
+		int max = 0;
+		for (Component c : parent.getComponents())
+		{
+			if (!c.isVisible() || c.getWidth() == 0)
+			{
+				continue;
+			}
+			java.awt.Point at = javax.swing.SwingUtilities.convertPoint(parent, c.getLocation(), root);
+			max = Math.max(max, at.x + c.getWidth());
+			if (c instanceof Container)
+			{
+				max = Math.max(max, right(root, (Container) c));
+			}
+		}
+		return max;
+	}
+}

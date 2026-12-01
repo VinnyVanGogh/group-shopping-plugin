@@ -242,7 +242,7 @@ final class ShoppingTab
 		}
 		if (!v.pathing.isEmpty())
 		{
-			tab.add(GroupShoppingPanel.text("Pathing to " + v.pathing + " with Shortest Path.", MUTED));
+			tab.add(ShopCards.tabText("Pathing to " + v.pathing + " with Shortest Path.", MUTED));
 			tab.add(Ui.wide(Ui.button("Stop path", null, () -> say(actions.clearPath()))));
 		}
 		requestCards.draw(tab, v.requests, v.self, v.paths);
@@ -720,6 +720,7 @@ final class ShoppingTab
 				for (String m : roster)
 				{
 					JCheckBox box = new JCheckBox(m, true);
+					box.setToolTipText(m);
 					memberBoxes.add(box);
 					members.add(box);
 				}
@@ -768,6 +769,7 @@ final class ShoppingTab
 				for (String option : choice.from())
 				{
 					JCheckBox box = new JCheckBox(option, choice.defaults().contains(option));
+					box.setToolTipText(option);
 					pickBoxes.add(box);
 					picks.add(box);
 				}

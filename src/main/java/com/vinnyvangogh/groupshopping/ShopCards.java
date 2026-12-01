@@ -1,14 +1,17 @@
 package com.vinnyvangogh.groupshopping;
 
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Insets;
 import java.util.List;
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import javax.swing.plaf.basic.BasicHTML;
@@ -34,14 +37,16 @@ final class ShopCards
 {
 	static final Color MUTED = ColorScheme.LIGHT_GRAY_COLOR.darker();
 	static final Color DONE = ColorScheme.PROGRESS_COMPLETE_COLOR;
-	/** The tab's content: the side panel (225) less the GIM panel's 8 + 8 border. */
-	static final int TAB_TEXT = PluginPanel.PANEL_WIDTH - 16;
+	/** The tab's content: the side panel (225) less 8 + 8 of air and the 8px scrollbar, which shows once it scrolls. */
+	static final int TAB_TEXT = PluginPanel.PANEL_WIDTH - 24;
 	/** Inside a card: less the card's 6 + 6 padding. */
 	static final int CARD_TEXT = TAB_TEXT - 12;
 	/** Beside a row's item icon (36) and gap (4). */
 	static final int ROW_TEXT = CARD_TEXT - 40;
 	/** Still-needed items whose icons the folded card shows. */
 	static final int PREVIEW_ICONS = 3;
+	/** The "..." actions button beside a card's title. */
+	static final int MENU_WIDTH = 34;
 
 	private ShopCards()
 	{
@@ -56,7 +61,7 @@ final class ShopCards
 		{
 			super("<html>" + GroupShoppingPanel.escape(text) + "</html>");
 			this.width = width;
-			setFont(FontManager.getRunescapeSmallFont());
+			setFont(FontManager.getRunescapeFont());
 			setForeground(color);
 			setVerticalAlignment(SwingConstants.TOP);
 		}
@@ -137,20 +142,50 @@ final class ShopCards
 	 * folded the first few still-needed items' icons and how many more.
 	 */
 	static void header(JPanel box, String title, boolean open, int done, int total, List<Integer> needed,
-		ItemManager items, Runnable toggle)
+		ItemManager items, Runnable toggle, JPopupMenu actions)
 	{
-		Wrap name = new Wrap(title, done >= total && total > 0 ? DONE : Color.WHITE, CARD_TEXT);
+		Wrap name = new Wrap(title, done >= total && total > 0 ? DONE : Color.WHITE,
+			actions == null ? CARD_TEXT : CARD_TEXT - MENU_WIDTH);
 		name.setIcon(new GroupShoppingPanel.Arrow(open));
 		name.setIconTextGap(4);
 		name.setFont(FontManager.getRunescapeBoldFont());
 		Ui.clickable(name, toggle);
-		box.add(name);
+		if (actions == null)
+		{
+			box.add(name);
+		}
+		else
+		{
+			name.setComponentPopupMenu(actions);
+			JPanel top = new JPanel(new BorderLayout());
+			top.setOpaque(false);
+			top.add(name, BorderLayout.CENTER);
+			top.add(menuButton(actions), BorderLayout.EAST);
+			box.add(top);
+		}
 		box.add(new Wrap(progress(done, total), MUTED, CARD_TEXT));
 		box.add(new Bar(done, total, CARD_TEXT));
 		if (!open && !needed.isEmpty())
 		{
 			box.add(preview(needed, items, toggle));
 		}
+	}
+
+	/** The "..." button that opens a card's actions; the menu is also on the button as client property "menu". */
+	static JButton menuButton(JPopupMenu menu)
+	{
+		JButton b = new JButton("...");
+		b.setFont(FontManager.getRunescapeBoldFont());
+		b.setFocusable(false);
+		b.setMargin(new Insets(0, 0, 0, 0));
+		b.setToolTipText("Actions");
+		b.putClientProperty("menu", menu);
+		b.addActionListener(e -> menu.show(b, 0, b.getHeight()));
+		Dimension d = new Dimension(MENU_WIDTH, 24);
+		b.setPreferredSize(d);
+		b.setMinimumSize(d);
+		b.setMaximumSize(d);
+		return b;
 	}
 
 	private static JPanel preview(List<Integer> needed, ItemManager items, Runnable toggle)
@@ -170,7 +205,7 @@ final class ShopCards
 		int more = needed.size() - shown;
 		if (more > 0)
 		{
-			icons.add(Ui.label("+" + more + " more", FontManager.getRunescapeSmallFont(), MUTED));
+			icons.add(Ui.label("+" + more + " more", FontManager.getRunescapeFont(), MUTED));
 		}
 		icons.setMaximumSize(new Dimension(CARD_TEXT, 34));
 		icons.setPreferredSize(new Dimension(CARD_TEXT, 34));
@@ -183,7 +218,7 @@ final class ShopCards
 	{
 		JLabel l = new JLabel(Amounts.GAME.of(count) + " done", new GroupShoppingPanel.Arrow(open), SwingConstants.LEFT);
 		l.setIconTextGap(4);
-		l.setFont(FontManager.getRunescapeSmallFont());
+		l.setFont(FontManager.getRunescapeFont());
 		l.setForeground(DONE);
 		l.setBorder(new EmptyBorder(4, 0, 2, 0));
 		Ui.clickable(l, toggle);

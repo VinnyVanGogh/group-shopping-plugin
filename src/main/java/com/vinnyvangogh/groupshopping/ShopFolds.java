@@ -56,6 +56,11 @@ final class ShopFolds
 		return "i:" + cardKey + ":" + itemId;
 	}
 
+	/** The "Recent changes" section; closed until opened. */
+	static final String CHANGES = "h:changes";
+	/** "Show more" under the five newest changes. */
+	static final String MORE_CHANGES = "h:more";
+
 	boolean open(String key)
 	{
 		sync();

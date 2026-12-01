@@ -51,6 +51,11 @@ tasks.withType(JavaCompile).configureEach {
 // 134, no reports; questpath 2e20d8a). -Pheadful to watch a UI test.
 test {
 	systemProperty 'java.awt.headless', project.hasProperty('headful') ? 'false' : 'true'
+	// RuneLite's FontManager unpacks its fonts into java.io.tmpdir; a sandboxed runner cannot write the system one,
+	// so every Swing test skipped there. Keep the test JVM's temp files under build/.
+	def testTmp = layout.buildDirectory.dir('tmp/test-jvm').get().asFile
+	doFirst { testTmp.mkdirs() }
+	systemProperty 'java.io.tmpdir', testTmp.absolutePath
 }
 
 tasks.register('run', JavaExec) {

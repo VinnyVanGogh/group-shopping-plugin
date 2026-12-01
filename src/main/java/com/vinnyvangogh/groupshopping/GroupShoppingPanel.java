@@ -5,6 +5,7 @@ import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.Icon;
 import javax.swing.JComponent;
@@ -28,11 +29,33 @@ final class GroupShoppingPanel
 		return label;
 	}
 
+	/**
+	 * A section header: its title in bold orange with an optional count on the right, and a rule under it, so
+	 * Requests, My lists and New list read as separate blocks. {@code count} below zero draws none.
+	 */
+	static JPanel section(String title, int count)
+	{
+		JPanel bar = new JPanel(new java.awt.BorderLayout(4, 0));
+		bar.setOpaque(false);
+		bar.setBorder(BorderFactory.createCompoundBorder(new EmptyBorder(10, 0, 4, 0),
+			BorderFactory.createMatteBorder(0, 0, 1, 0, ColorScheme.MEDIUM_GRAY_COLOR)));
+		JLabel name = Ui.label(title, FontManager.getRunescapeBoldFont(), ColorScheme.BRAND_ORANGE);
+		name.setBorder(new EmptyBorder(0, 0, 3, 0));
+		bar.add(name, java.awt.BorderLayout.CENTER);
+		if (count >= 0)
+		{
+			JLabel n = Ui.label(String.valueOf(count), FontManager.getRunescapeFont(), ShopCards.MUTED);
+			n.setBorder(new EmptyBorder(0, 0, 3, 0));
+			bar.add(n, java.awt.BorderLayout.EAST);
+		}
+		return bar;
+	}
+
 	static JLabel text(String text, Color color)
 	{
 		// The html wrapper makes long lines wrap at the panel width. Text from
 		// peers is escaped first: a display name or item name is data, not markup.
-		JLabel label = Ui.label(html(text), FontManager.getRunescapeSmallFont(), color);
+		JLabel label = Ui.label(html(text), FontManager.getRunescapeFont(), color);
 		label.setBorder(new EmptyBorder(1, 0, 1, 0));
 		return label;
 	}

@@ -55,7 +55,7 @@ import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 /**
- * Group Shopping: solo and group shopping lists, quest presets, requests, "Path to" through Shortest Path, the path
+ * Shopping Run (was Group Shopping): solo and group shopping lists, quest presets, requests, "Path to" through Shortest Path, the path
  * stop card and the shop alert. A complete plugin on its own: it keeps its lists in its own config group
  * ({@link ShoppingStore}), shares group lists over its own RuneLite Party message ({@link VvgGroupShoppingMessage})
  * once the player has joined a party themselves, and answers other plugins through its public API
@@ -63,7 +63,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
  */
 @Slf4j
 @PluginDescriptor(
-	name = "Group Shopping",
+	name = "Shopping Run",
 	// Frozen like the config group.
 	internalName = "group-shopping",
 	description = "Shopping lists for yourself or your party, with requests, quest presets and Path to stops",
@@ -73,7 +73,7 @@ public class GroupShoppingPlugin extends Plugin
 {
 	/** Sent in {@code started}. */
 	static final String VERSION = "2.0.0";
-	private static final String NAME = "Group Shopping";
+	private static final String NAME = "Shopping Run";
 
 	@Inject
 	private Client client;

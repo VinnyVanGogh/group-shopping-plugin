@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import net.runelite.client.game.ItemManager;
 
 /**
@@ -43,7 +44,7 @@ final class RequestCards
 		{
 			return;
 		}
-		panel.add(GroupShoppingPanel.heading("Requests"));
+		panel.add(GroupShoppingPanel.section("Requests", cards.size()));
 		for (RequestBoard.Card c : cards)
 		{
 			panel.add(card(c, self, paths));
@@ -64,17 +65,14 @@ final class RequestCards
 		needed.forEach(r -> preview.add(r.itemId));
 		JPanel box = Ui.card();
 		int finished = c.request.closed ? c.rows.size() : c.done();
-		ShopCards.header(box, c.request.name, open, finished, c.rows.size(), preview, items, () -> tab.fold(key));
+		boolean mine = c.request.ownedBy(self);
+		ShopCards.header(box, c.request.name, open, finished, c.rows.size(), preview, items, () -> tab.fold(key),
+			mine ? ownerMenu(c.request) : null);
 		if (!open)
 		{
 			return box;
 		}
 		box.add(new ShopCards.Wrap(byline(c, System.currentTimeMillis()), MUTED, ShopCards.CARD_TEXT));
-		boolean mine = c.request.ownedBy(self);
-		if (mine)
-		{
-			box.add(ownerButtons(c.request));
-		}
 		for (RequestBoard.Row r : needed)
 		{
 			box.add(row(c.request, r, self, mine, stops(paths, c.request, r)));
@@ -153,7 +151,8 @@ final class RequestCards
 
 	private JPanel rowButtons(RequestList req, RequestBoard.Row r, String self, boolean mine)
 	{
-		JPanel buttons = new JPanel(new GridLayout(1, 0, 2, 0));
+		// One button per line: two side by side do not fit beside the item icon ("Not getting it", "Close item").
+		JPanel buttons = new JPanel(new GridLayout(0, 1, 0, 2));
 		buttons.setOpaque(false);
 		boolean claimed = claimedBy(r, self);
 		buttons.add(Ui.button(claimed ? "Not getting it" : "I'll get it", null, () -> say.accept(
@@ -178,13 +177,13 @@ final class RequestCards
 		return false;
 	}
 
-	private JPanel ownerButtons(RequestList r)
+	/** The "..." (and right-click) menu on the owner's request: Rename, Close request, Remove. */
+	private JPopupMenu ownerMenu(RequestList r)
 	{
-		JPanel row = new JPanel(new GridLayout(1, 0, 2, 0));
-		row.setOpaque(false);
-		row.add(Ui.button("Rename", null, () ->
+		JPopupMenu menu = new JPopupMenu();
+		menu.add(Ui.menuItem("Rename", () ->
 		{
-			String name = JOptionPane.showInputDialog(row, "New name for '" + r.name + "'", r.name);
+			String name = JOptionPane.showInputDialog(menu.getInvoker(), "New name for '" + r.name + "'", r.name);
 			if (name != null)
 			{
 				say.accept(actions.renameRequest(r.id, name) ? null : "Not renamed: log in, and give it a new name.");
@@ -192,18 +191,18 @@ final class RequestCards
 		}));
 		if (r.open())
 		{
-			row.add(Ui.button("Close", null, () -> say.accept(actions.closeRequest(r.id) ? null
+			menu.add(Ui.menuItem("Close request", () -> say.accept(actions.closeRequest(r.id) ? null
 				: "Not closed: log in first.")));
 		}
-		row.add(Ui.button("Remove", null, () ->
+		menu.add(Ui.menuItem("Remove", () ->
 		{
-			if (JOptionPane.showConfirmDialog(row, "Remove your request '" + r.name + "'?", "Remove request",
-				JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION)
+			if (JOptionPane.showConfirmDialog(menu.getInvoker(), "Remove your request '" + r.name + "'?",
+				"Remove request", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION)
 			{
 				say.accept(actions.removeRequest(r.id) ? null : "Not removed: log in first.");
 			}
 		}));
-		return row;
+		return menu;
 	}
 
 	/** Changes when anything a request card draws changes. */

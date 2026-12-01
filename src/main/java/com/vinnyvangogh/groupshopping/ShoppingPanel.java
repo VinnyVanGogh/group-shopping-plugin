@@ -1,16 +1,28 @@
 package com.vinnyvangogh.groupshopping;
 
 import java.awt.BorderLayout;
-import javax.swing.BoxLayout;
+import java.awt.Dimension;
+import java.awt.Rectangle;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.Scrollable;
+import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
+import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
 
-/** The sidebar panel: solo and group lists and requests ({@link ShoppingTab}). Swing thread only. */
+/**
+ * The sidebar panel, "Shopping Run": a title, then solo and group lists and requests ({@link ShoppingTab}). The tab
+ * keeps 8px of air on every side, which is what {@link ShopCards#TAB_TEXT} assumes. Swing thread only.
+ */
 final class ShoppingPanel extends PluginPanel
 {
+	static final String TITLE = "Shopping Run";
+	private static final int PAD = 8;
+
 	private final ShoppingTab tab;
-	private final JPanel body = new JPanel();
+	private final JPanel body = new GroupShoppingPanel.Column();
 
 	ShoppingPanel(ShoppingTab tab)
 	{
@@ -18,12 +30,63 @@ final class ShoppingPanel extends PluginPanel
 		this.tab = tab;
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
-		body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
+		JLabel title = new JLabel(TITLE);
+		title.setFont(FontManager.getRunescapeBoldFont());
+		title.setForeground(ColorScheme.BRAND_ORANGE);
+		title.setBorder(new EmptyBorder(PAD, PAD, 0, PAD));
+		add(title, BorderLayout.NORTH);
 		body.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		JPanel wrap = new JPanel(new BorderLayout());
+		body.setBorder(new EmptyBorder(0, PAD, PAD, PAD));
+		JPanel wrap = new Track();
 		wrap.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		wrap.add(body, BorderLayout.NORTH);
-		add(new javax.swing.JScrollPane(wrap), BorderLayout.CENTER);
+		JScrollPane scroll = new JScrollPane(wrap, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+			JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+		scroll.setBorder(null);
+		scroll.getVerticalScrollBar().setPreferredSize(new Dimension(PAD, 0));
+		add(scroll, BorderLayout.CENTER);
+	}
+
+	/**
+	 * The scroll view: always exactly the viewport's width, so the widest control can never stretch the tab past the
+	 * sidebar (a plain panel is as wide as its widest child, which pushed buttons off the right edge).
+	 */
+	private static final class Track extends JPanel implements Scrollable
+	{
+		Track()
+		{
+			super(new BorderLayout());
+		}
+
+		@Override
+		public Dimension getPreferredScrollableViewportSize()
+		{
+			return getPreferredSize();
+		}
+
+		@Override
+		public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction)
+		{
+			return 16;
+		}
+
+		@Override
+		public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction)
+		{
+			return visible.height;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportWidth()
+		{
+			return true;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportHeight()
+		{
+			return false;
+		}
 	}
 
 	/** Redraws only when what is shown changed. */

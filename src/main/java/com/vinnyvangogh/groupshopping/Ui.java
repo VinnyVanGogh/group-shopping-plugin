@@ -10,6 +10,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
@@ -38,11 +39,20 @@ final class Ui
 	static JButton button(String text, String tooltip, Runnable action)
 	{
 		JButton b = new JButton(text);
-		b.setFont(FontManager.getRunescapeSmallFont());
+		b.setFont(FontManager.getRunescapeFont());
 		b.setFocusable(false);
 		b.setToolTipText(tooltip);
 		b.addActionListener(e -> action.run());
 		return b;
+	}
+
+	/** A popup menu entry in the panel font. */
+	static JMenuItem menuItem(String text, Runnable action)
+	{
+		JMenuItem item = new JMenuItem(text);
+		item.setFont(FontManager.getRunescapeFont());
+		item.addActionListener(e -> action.run());
+		return item;
 	}
 
 	/** {@code c} alone in a row, stretched to its full width. */

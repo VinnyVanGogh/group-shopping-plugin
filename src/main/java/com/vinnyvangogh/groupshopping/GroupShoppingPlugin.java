@@ -2,8 +2,6 @@ package com.vinnyvangogh.groupshopping;
 
 import com.google.gson.Gson;
 import com.google.inject.Provides;
-import java.awt.Color;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,6 +53,7 @@ import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.util.ImageUtil;
 
 /**
  * Group Shopping: solo and group shopping lists, quest presets, requests, "Path to" through Shortest Path, the path
@@ -724,17 +723,9 @@ public class GroupShoppingPlugin extends Plugin
 			.build());
 	}
 
-	/** A small basket mark for the sidebar; the Plugin Hub icon.png is separate. */
-	private static BufferedImage icon()
+	/** The sidebar mark: the packaged icon.png (same art as the Plugin Hub listing), scaled to 16x16. */
+	static BufferedImage icon()
 	{
-		BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = img.createGraphics();
-		g.setColor(new Color(0xC8A050));
-		g.fillRect(2, 6, 12, 8);
-		g.setColor(new Color(0x6E5228));
-		g.drawRect(2, 6, 11, 7);
-		g.drawArc(4, 1, 8, 10, 0, 180);
-		g.dispose();
-		return img;
+		return ImageUtil.resizeImage(ImageUtil.loadImageResource(GroupShoppingPlugin.class, "icon.png"), 16, 16);
 	}
 }

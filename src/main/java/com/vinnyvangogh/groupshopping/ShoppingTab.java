@@ -440,9 +440,25 @@ final class ShoppingTab
 	static JPanel pathButton(String label, int width, Runnable action)
 	{
 		// HTML text wraps inside the width; a plain label would run past the panel's edge.
-		String html = "<html><div style='width:" + (width - 24) + "px'>" + GroupShoppingPanel.escape(label)
+		// Swing's HTML reads CSS px as 1.3 screen px, so scale the text width down; 24 is the button's own padding.
+		String html = "<html><div style='width:" + (int) ((width - 24) / 1.3) + "px'>" + GroupShoppingPanel.escape(label)
 			+ "</div></html>";
-		JPanel wrap = Ui.wide(Ui.button(html, label, action));
+		JPanel wrap = new JPanel(new java.awt.GridLayout(1, 1))
+		{
+			@Override
+			public java.awt.Dimension getPreferredSize()
+			{
+				java.awt.Dimension d = super.getPreferredSize();
+				return new java.awt.Dimension(Math.min(d.width, width), d.height);
+			}
+
+			@Override
+			public java.awt.Dimension getMaximumSize()
+			{
+				return new java.awt.Dimension(width, super.getMaximumSize().height);
+			}
+		};
+		wrap.add(Ui.button(html, label, action));
 		wrap.setOpaque(false);
 		return wrap;
 	}

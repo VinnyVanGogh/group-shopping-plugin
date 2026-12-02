@@ -2,6 +2,7 @@ package com.vinnyvangogh.groupshopping;
 
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -57,6 +58,14 @@ final class GroupShoppingPanel
 		Column()
 		{
 			setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+		}
+
+		/** Never wider than the tab: a combo box, text field or checkbox with long text is cut, not stretched. */
+		@Override
+		public Dimension getPreferredSize()
+		{
+			Dimension d = super.getPreferredSize();
+			return new Dimension(Math.min(d.width, ShopCards.TAB_TEXT), d.height);
 		}
 
 		@Override

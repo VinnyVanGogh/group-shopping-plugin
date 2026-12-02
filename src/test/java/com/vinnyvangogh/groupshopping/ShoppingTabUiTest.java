@@ -9,6 +9,8 @@ import java.awt.event.MouseListener;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
 import javax.swing.SwingUtilities;
 import org.junit.Assume;
 import org.junit.Before;
@@ -166,7 +168,51 @@ public class ShoppingTabUiTest
 			f.ui.layout(WIDTH);
 			click(f, f.ui.label("My errands"));
 			f.ui.assertShows("Just you, not shared");
-			assertNotNull(f.ui.button("Share"));
+			f.ui.assertShows(ShoppingTab.MY_LISTS);
+			JPopupMenu menu = (JPopupMenu) f.ui.button("...").getClientProperty("menu");
+			assertNotNull(menu);
+			boolean found = false;
+			for (java.awt.Component c : menu.getComponents())
+			{
+				found |= c instanceof JMenuItem && ShoppingTab.SHARE.equals(((JMenuItem) c).getText());
+			}
+			assertTrue("the list's menu offers " + ShoppingTab.SHARE, found);
+		});
+	}
+
+	@Test
+	public void changesAreFoldedToAHeaderThenFiveThenShowMore()
+	{
+		SwingDriver.onEdt(() ->
+		{
+			ShoppingFixture f = shopping(PanelShotsTest.busy(), null);
+			f.ui.assertShows(ShoppingTab.RECENT_CHANGES + " (8)");
+			f.ui.assertHides("Moss Kettle added list cox");
+			click(f, f.ui.label(ShoppingTab.RECENT_CHANGES));
+			f.ui.assertShows("Moss Kettle added list cox");
+			f.ui.assertShows("Ember Fox added the list Ancient Magicks");
+			f.ui.assertHides("Moss Kettle closed a request");
+			f.ui.assertShows("Show more (3)");
+			click(f, f.ui.label("Show more"));
+			f.ui.assertShows("Moss Kettle added list Slayer");
+			assertEquals(new ArrayList<String>(), clipped(f));
+		});
+	}
+
+	@Test
+	public void theSectionsAreNamedAndTheFormIsLabelled()
+	{
+		SwingDriver.onEdt(() ->
+		{
+			ShoppingFixture f = shopping(ShoppingFixture.shoppingScene(), null);
+			f.ui.assertShows("Requests");
+			f.ui.assertShows(ShoppingTab.PARTY_LISTS);
+			f.ui.assertShows("New list");
+			f.ui.assertShows("List name");
+			f.ui.assertShows("Who is it for?");
+			assertNotNull(f.ui.field("Search tradeable items"));
+			assertNotNull(f.ui.field("e.g. Slayer prep"));
+			f.ui.assertHides("Item (tradeable items)");
 		});
 	}
 
@@ -174,9 +220,8 @@ public class ShoppingTabUiTest
 	static List<String> clipped(ShoppingFixture f)
 	{
 		Container root = f.ui.root();
-		Container tab = f.ui.label("Requests").getParent();
 		List<String> out = new ArrayList<>();
-		for (JLabel l : new SwingDriver(tab).all(JLabel.class))
+		for (JLabel l : f.ui.all(JLabel.class))
 		{
 			if (l.getText() == null || l.getText().isEmpty())
 			{

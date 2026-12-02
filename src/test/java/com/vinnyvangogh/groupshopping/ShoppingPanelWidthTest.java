@@ -48,11 +48,11 @@ public class ShoppingPanelWidthTest
 		{
 			ShoppingFixture f = longNames(true);
 			assertTrue("folded: " + f.panel.getPreferredSize(), f.panel.getPreferredSize().width <= WIDTH);
-			// the panel truncates a long name with an ellipsis, so find the label by its prefix
-				JLabel name = f.ui.all(JLabel.class).stream()
-					.filter(l -> l.getText() != null && l.getText().startsWith(LONG_LIST.substring(0, 20)))
-					.findFirst().orElseThrow(() -> new AssertionError("no label starting with the long list name"));
-				f.ui.click(name);
+			// the card title is HTML-wrapped (and may be cut), so find the label by part of the name
+			JLabel name = f.ui.all(JLabel.class).stream()
+				.filter(l -> l.getText() != null && l.getText().contains(LONG_LIST.substring(0, 20)))
+				.findFirst().orElseThrow(() -> new AssertionError("no label holding the long list name"));
+			f.ui.click(name);
 			f.ui.layout(WIDTH);
 			assertTrue("open: " + f.panel.getPreferredSize(), f.panel.getPreferredSize().width <= WIDTH);
 			assertTrue(widest(f.panel) + " is wider than the sidebar", widest(f.panel) <= WIDTH);

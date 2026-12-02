@@ -25,8 +25,8 @@ import net.runelite.client.plugins.PluginDescriptor;
  * {@link PerfProbe} calls inside the plugin.
  */
 @PluginDescriptor(
-	name = "Group Shopping perf monitor",
-	description = "Dev-only performance monitor for Group Shopping",
+	name = "Shopping Run perf monitor",
+	description = "Dev-only performance monitor for Shopping Run",
 	developerPlugin = true
 )
 public class PerfMonitorPlugin extends Plugin

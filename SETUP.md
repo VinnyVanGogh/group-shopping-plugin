@@ -1,4 +1,4 @@
-# Group Shopping: setup and development
+# Shopping Run: setup and development
 
 The README is for players and stays short. Everything else lives here.
 

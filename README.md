@@ -1,8 +1,8 @@
-# Group Shopping
+# Shopping Run
 
-Shared shopping lists and Path to stops for your group
+Shopping lists for yourself or your party, with requests and Path to stops
 
-![Group Shopping](docs/images/hero.png)
+![Shopping Run](docs/images/hero.png)
 
 ## What it does
 

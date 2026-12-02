@@ -27,6 +27,12 @@ public class NoGimTextTest
 
 	static List<String> offenders(List<String> lines, String file)
 	{
+		return offenders(lines, file, BANNED);
+	}
+
+	/** String literals in {@code lines} (comments skipped) that match {@code banned}, as "file:line: literal". */
+	static List<String> offenders(List<String> lines, String file, Pattern banned)
+	{
 		List<String> out = new ArrayList<>();
 		boolean inBlock = false;
 		for (int i = 0; i < lines.size(); i++)
@@ -49,7 +55,7 @@ public class NoGimTextTest
 			Matcher m = LITERAL.matcher(line);
 			while (m.find())
 			{
-				if (BANNED.matcher(m.group(1)).find())
+				if (banned.matcher(m.group(1)).find())
 				{
 					out.add(file + ":" + (i + 1) + ": " + m.group());
 				}

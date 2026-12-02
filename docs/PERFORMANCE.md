@@ -1,4 +1,4 @@
-# Performance: Group Shopping
+# Performance: Shopping Run
 
 Performance budgets are part of done, like a passing build. A change that makes
 a hot path slower than its budget is not finished. The goal is that even a weak
@@ -46,7 +46,7 @@ Everything else (`PerfMonitor`, `PerfWatchdog`, `PerfReport`, ...) is in
 and a `BUDGET EXCEEDED` warning when a budget is broken. An event-thread or
 client-thread stall over the limit logs the stuck thread's stack. Sideloaded
 (shadow jar, developer mode) the same monitor starts as the developer plugin
-"Group Shopping perf monitor"; `-Dperf.monitor=false` turns it off.
+"Shopping Run perf monitor"; `-Dperf.monitor=false` turns it off.
 
 ## Low-end
 

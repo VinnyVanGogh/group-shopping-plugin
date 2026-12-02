@@ -16,6 +16,7 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
@@ -23,6 +24,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.ColorScheme;
+import net.runelite.client.ui.FontManager;
 
 /**
  * The panel's Shopping tab: the group's shared shopping lists, each line what
@@ -96,8 +98,16 @@ final class ShoppingTab
 		+ " RuneLite party.";
 	static final String NO_PARTY_TEXT = "Not in a RuneLite party: shared lists and requests stay on this client"
 		+ " until you join one. Your own lists work either way.";
-	static final String NEWER_TEXT = "This list was made in a newer version of Group Shopping: update to see its"
+	static final String NEWER_TEXT = "This list was made in a newer version of Shopping Run: update to see its"
 		+ " items.";
+	static final String SHARE = "Share with party";
+	static final String MY_LISTS = "My lists";
+	static final String PARTY_LISTS = "Party lists";
+	static final String RECENT_CHANGES = "Recent changes";
+	/** Changes listed before "Show more". */
+	static final int CHANGES_SHOWN = 5;
+	/** Longest member name that still fits two checkboxes to a row at the default panel width. */
+	private static final int PAIRED_NAME = 9;
 	private static final String CUSTOM = "Custom list";
 	private static final String REQUEST = "Request: ask the group";
 	/** Entries before the presets in the kind box: custom, then request. */
@@ -183,6 +193,19 @@ final class ShoppingTab
 		}
 	}
 
+	/** A form field's label: light grey, a little air above, wrapping at the tab's width. */
+	static ShopCards.Wrap fieldLabel(String text)
+	{
+		return fieldLabel(text, ShopCards.TAB_TEXT);
+	}
+
+	static ShopCards.Wrap fieldLabel(String text, int width)
+	{
+		ShopCards.Wrap label = new ShopCards.Wrap(text, ColorScheme.LIGHT_GRAY_COLOR, width);
+		label.setBorder(new EmptyBorder(6, 0, 2, 0));
+		return label;
+	}
+
 	/** The first stop's name, for signatures; empty for none. */
 	static String first(List<ItemPaths.Stop> stops)
 	{
@@ -248,21 +271,15 @@ final class ShoppingTab
 		requestCards.draw(tab, v.requests, v.self, v.paths);
 		if (v.cards.isEmpty() && v.requests.isEmpty())
 		{
-			tab.add(GroupShoppingPanel.heading("No shopping lists yet"));
+			tab.add(GroupShoppingPanel.section("No shopping lists yet", -1));
 			tab.add(ShopCards.tabText(EMPTY_TEXT, MUTED));
 		}
-		if (!v.cards.isEmpty())
+		if (bankUnseen(v.cards, v.self))
 		{
-			tab.add(GroupShoppingPanel.heading("Lists"));
-			if (bankUnseen(v.cards, v.self))
-			{
-				tab.add(ShopCards.tabText(BANK_UNSEEN_TEXT, ColorScheme.BRAND_ORANGE));
-			}
+			tab.add(ShopCards.tabText(BANK_UNSEEN_TEXT, ColorScheme.BRAND_ORANGE));
 		}
-		for (ShoppingBoard.Card c : v.cards)
-		{
-			tab.add(card(c, v.paths, v.self));
-		}
+		drawLists(tab, v, true, MY_LISTS);
+		drawLists(tab, v, false, PARTY_LISTS);
 		if (!v.syncing)
 		{
 			tab.add(ShopCards.tabText(NO_PARTY_TEXT, MUTED));
@@ -271,17 +288,61 @@ final class ShoppingTab
 		drawHistory(tab, v.history);
 	}
 
+	/** One section of lists: this player's own ({@code solo}) or the party's; nothing when it has none. */
+	private void drawLists(JPanel tab, View v, boolean solo, String title)
+	{
+		List<ShoppingBoard.Card> shown = new ArrayList<>();
+		for (ShoppingBoard.Card c : v.cards)
+		{
+			if (c.list.solo == solo)
+			{
+				shown.add(c);
+			}
+		}
+		if (shown.isEmpty())
+		{
+			return;
+		}
+		tab.add(GroupShoppingPanel.section(title, shown.size()));
+		for (ShoppingBoard.Card c : shown)
+		{
+			tab.add(card(c, v.paths, v.self));
+		}
+	}
+
+	/** "Recent changes": folded to its header, then the newest few, then "Show more". */
 	private void drawHistory(JPanel tab, List<ShoppingSync.Change> history)
 	{
 		if (history.isEmpty())
 		{
 			return;
 		}
-		tab.add(GroupShoppingPanel.heading("Changes"));
+		boolean open = isOpen(ShopFolds.CHANGES);
+		JLabel head = Ui.label(RECENT_CHANGES + " (" + history.size() + ")", FontManager.getRunescapeBoldFont(),
+			ColorScheme.BRAND_ORANGE);
+		head.setIcon(new GroupShoppingPanel.Arrow(open));
+		head.setIconTextGap(4);
+		head.setBorder(new EmptyBorder(10, 0, 4, 0));
+		Ui.clickable(head, () -> fold(ShopFolds.CHANGES));
+		tab.add(head);
+		if (!open)
+		{
+			return;
+		}
+		boolean all = isOpen(ShopFolds.MORE_CHANGES);
+		int shown = all ? history.size() : Math.min(CHANGES_SHOWN, history.size());
 		long now = System.currentTimeMillis();
-		for (ShoppingSync.Change c : history)
+		for (ShoppingSync.Change c : history.subList(0, shown))
 		{
 			tab.add(ShopCards.tabText(c.text + " (" + BoostText.ago(now, c.at) + ")", MUTED));
+		}
+		if (history.size() > CHANGES_SHOWN)
+		{
+			JLabel more = Ui.label(all ? "Show fewer" : "Show more (" + (history.size() - CHANGES_SHOWN) + ")",
+				FontManager.getRunescapeFont(), ColorScheme.LIGHT_GRAY_COLOR);
+			more.setBorder(new EmptyBorder(4, 0, 2, 0));
+			Ui.clickable(more, () -> fold(ShopFolds.MORE_CHANGES));
+			tab.add(more);
 		}
 	}
 
@@ -317,13 +378,13 @@ final class ShoppingTab
 		List<Integer> preview = new ArrayList<>();
 		needed.forEach(r -> preview.add(r.line.itemId));
 		JPanel box = Ui.card();
-		ShopCards.header(box, c.list.name, open, c.done(), c.rows.size(), preview, items, () -> fold(key));
+		ShopCards.header(box, c.list.name, open, c.done(), c.rows.size(), preview, items, () -> fold(key),
+			listMenu(c.list));
 		if (!open)
 		{
 			return box;
 		}
 		box.add(new ShopCards.Wrap(byline(c.list, System.currentTimeMillis()), MUTED, ShopCards.CARD_TEXT));
-		box.add(buttons(c.list));
 		List<ItemPaths.Stop> tour = paths == null ? Collections.emptyList() : paths.next(c);
 		if (!tour.isEmpty())
 		{
@@ -608,15 +669,15 @@ final class ShoppingTab
 		return "Get: " + String.join("; ", parts) + (more > 0 ? "; " + more + " more" : "");
 	}
 
-	private JPanel buttons(ShoppingList l)
+	/** The "..." (and right-click) menu on a list: Rename (custom lists), Share with party (solo lists), Remove. */
+	private JPopupMenu listMenu(ShoppingList l)
 	{
-		JPanel row = new JPanel(new GridLayout(1, 0, 2, 0));
-		row.setOpaque(false);
+		JPopupMenu menu = new JPopupMenu();
 		if (l.custom())
 		{
-			row.add(Ui.button("Rename", null, () ->
+			menu.add(Ui.menuItem("Rename", () ->
 			{
-				String name = JOptionPane.showInputDialog(row, "New name for '" + l.name + "'", l.name);
+				String name = JOptionPane.showInputDialog(menu.getInvoker(), "New name for '" + l.name + "'", l.name);
 				if (name != null)
 				{
 					say(actions.renameList(l.id, name) ? null : "Not renamed: log in, and give it a new name.");
@@ -625,19 +686,18 @@ final class ShoppingTab
 		}
 		if (l.solo)
 		{
-			row.add(Ui.button("Share", "Share this list with your RuneLite party", () ->
-				say(actions.shareList(l.id) ? null : "Not shared: log in first.")));
+			menu.add(Ui.menuItem(SHARE, () -> say(actions.shareList(l.id) ? null : "Not shared: log in first.")));
 		}
-		row.add(Ui.button("Remove", null, () ->
+		menu.add(Ui.menuItem("Remove", () ->
 		{
 			String ask = l.solo ? "Remove '" + l.name + "'?" : "Remove '" + l.name + "' for the whole party?";
-			if (JOptionPane.showConfirmDialog(row, ask, "Remove list",
+			if (JOptionPane.showConfirmDialog(menu.getInvoker(), ask, "Remove list",
 				JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION)
 			{
 				say(actions.removeList(l.id) ? null : "Not removed: log in first.");
 			}
 		}));
-		return row;
+		return menu;
 	}
 
 	private void say(String text)
@@ -654,18 +714,18 @@ final class ShoppingTab
 		private final JPanel panel = new GroupShoppingPanel.Column();
 		private final JComboBox<String> kind = new JComboBox<>();
 		private final JPanel picks = new GroupShoppingPanel.Column();
-		private final JTextField name = new JTextField();
-		private final JTextField query = new JTextField();
+		private final JTextField name = new HintField("e.g. Slayer prep");
+		private final JTextField query = new HintField("Search tradeable items");
 		private final JComboBox<Hit> hits = new JComboBox<>();
 		private final JSpinner quantity = new JSpinner(new SpinnerNumberModel(1, 1, ShoppingList.MAX_QUANTITY, 1));
 		private final JPanel staged = new GroupShoppingPanel.Column();
 		private final JPanel custom = new GroupShoppingPanel.Column();
-		private final JPanel members = new GroupShoppingPanel.Column();
+		private final JPanel members = new JPanel();
 		/** Off: a solo list, just this player's and kept on this client. */
 		private final JCheckBox shared = new JCheckBox("Share with my party", false);
 		private Boolean lastSyncing;
-		private final JLabel forLabel = ShopCards.tabText("For:", MUTED);
-		private final JLabel nameLabel = ShopCards.tabText("Name", MUTED);
+		private final JLabel forLabel = fieldLabel("Who is it for?");
+		private final JLabel nameLabel = fieldLabel("List name");
 		private final Map<Integer, Integer> stagedItems = new LinkedHashMap<>();
 		private final Map<Integer, String> stagedNames = new LinkedHashMap<>();
 		private final List<JCheckBox> pickBoxes = new ArrayList<>();
@@ -675,7 +735,9 @@ final class ShoppingTab
 
 		Form()
 		{
-			panel.add(GroupShoppingPanel.heading("New list"));
+			panel.add(GroupShoppingPanel.section("New list", -1));
+			panel.add(fieldLabel("What kind?"));
+			kind.setFont(FontManager.getRunescapeFont());
 			panel.add(kind);
 			kind.addActionListener(e -> showKind());
 			panel.add(picks);
@@ -692,13 +754,15 @@ final class ShoppingTab
 		{
 			custom.add(nameLabel);
 			custom.add(name);
-			custom.add(ShopCards.tabText("Item (tradeable items)", MUTED));
+			custom.add(fieldLabel("Items"));
 			JPanel search = new JPanel(new BorderLayout(2, 0));
 			search.add(query, BorderLayout.CENTER);
 			search.add(Ui.button("Search", null, this::search), BorderLayout.EAST);
 			custom.add(search);
+			hits.setFont(FontManager.getRunescapeFont());
 			custom.add(hits);
-			JPanel add = new JPanel(new BorderLayout(2, 0));
+			JPanel add = new JPanel(new BorderLayout(4, 0));
+			add.add(fieldLabel("Qty", 36), BorderLayout.WEST);
 			add.add(quantity, BorderLayout.CENTER);
 			add.add(Ui.button("Add item", null, this::stage), BorderLayout.EAST);
 			custom.add(add);
@@ -720,9 +784,14 @@ final class ShoppingTab
 				roster = v.roster;
 				members.removeAll();
 				memberBoxes.clear();
+				// Two to a row while the names are short: the picker stays compact, and no name is cut off.
+				int longest = roster.stream().mapToInt(String::length).max().orElse(0);
+				members.setLayout(new GridLayout(0, roster.size() > 1 && longest <= PAIRED_NAME ? 2 : 1, 2, 0));
+				members.setOpaque(false);
 				for (String m : roster)
 				{
 					JCheckBox box = new JCheckBox(m, true);
+					box.setFont(FontManager.getRunescapeFont());
 					box.setToolTipText(m);
 					memberBoxes.add(box);
 					members.add(box);
@@ -762,16 +831,18 @@ final class ShoppingTab
 			shared.setVisible(!request());
 			forLabel.setVisible(!request() && shared.isSelected());
 			members.setVisible(!request() && shared.isSelected());
-			nameLabel.setText("<html>" + (request() ? "Name (blank: your name's requests)" : "Name") + "</html>");
+			nameLabel.setText("<html>" + (request() ? "Request name (blank: your name's requests)" : "List name")
+				+ "</html>");
 			picks.removeAll();
 			pickBoxes.clear();
 			ShopPresets.Choice choice = p == null ? null : p.choice();
 			if (choice != null)
 			{
-				picks.add(ShopCards.tabText("Pick " + choice.count() + ":", MUTED));
+				picks.add(fieldLabel("Pick " + choice.count()));
 				for (String option : choice.from())
 				{
 					JCheckBox box = new JCheckBox(option, choice.defaults().contains(option));
+					box.setFont(FontManager.getRunescapeFont());
 					box.setToolTipText(option);
 					pickBoxes.add(box);
 					picks.add(box);

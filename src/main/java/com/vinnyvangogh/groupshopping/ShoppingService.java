@@ -37,7 +37,7 @@ final class ShoppingService
 	/** More distinct items than a bank can hold; a saved snapshot is cut here. */
 	static final int MAX_BANK_ITEMS = 5000;
 	/** Most item names one "still missing" chat line lists. */
-	static final int MAX_MISSING_NAMED = 6;
+	static final int MAX_MISSING_NAMED = 3;
 
 	/** What this reads from the game; client thread only. */
 	interface Game
@@ -415,8 +415,7 @@ final class ShoppingService
 		}
 		int shown = Math.min(missing.size(), MAX_MISSING_NAMED);
 		String more = missing.size() > shown ? " and " + (missing.size() - shown) + " more" : "";
-		tell.accept("Your bank does not have everything: still missing " + String.join(", ", missing.subList(0, shown))
-			+ more + ".");
+		tell.accept("Bank is missing " + String.join(", ", missing.subList(0, shown)) + more + ".");
 	}
 
 	/** "Shop alert": once per approach to a shop selling something still needed. */

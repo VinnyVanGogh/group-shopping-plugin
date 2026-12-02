@@ -327,7 +327,7 @@ final class ShoppingTab
 		List<ItemPaths.Stop> tour = paths == null ? Collections.emptyList() : paths.next(c);
 		if (!tour.isEmpty())
 		{
-			box.add(pathButton(nextLabel(tour), tour.get(0), ItemPaths.Target.next(c.list.id)));
+			box.add(pathButton(nextLabel(tour), ShopCards.CARD_TEXT, tour.get(0), ItemPaths.Target.next(c.list.id)));
 			box.add(new ShopCards.Wrap("For: " + String.join(", ", PathStopPlan.supplies(c, tour.get(0), paths)),
 				MUTED, ShopCards.CARD_TEXT));
 		}
@@ -370,15 +370,18 @@ final class ShoppingTab
 		return "Path to next: " + tour.get(0).where() + (tour.size() > 1 ? " (1 of " + tour.size() + " stops)" : "");
 	}
 
-	private JPanel pathButton(String label, ItemPaths.Stop to, ItemPaths.Target why)
+	private JPanel pathButton(String label, int width, ItemPaths.Stop to, ItemPaths.Target why)
 	{
-		return pathButton(label, () -> say(actions.pathTo(why, to)));
+		return pathButton(label, width, () -> say(actions.pathTo(why, to)));
 	}
 
 	/** A full-width "Path to" button; the whole label is also its tooltip, for long shop names. */
-	static JPanel pathButton(String label, Runnable action)
+	static JPanel pathButton(String label, int width, Runnable action)
 	{
-		JPanel wrap = Ui.wide(Ui.button(label, label, action));
+		// HTML text wraps inside the width; a plain label would run past the panel's edge.
+		String html = "<html><div style='width:" + (width - 24) + "px'>" + GroupShoppingPanel.escape(label)
+			+ "</div></html>";
+		JPanel wrap = Ui.wide(Ui.button(html, label, action));
 		wrap.setOpaque(false);
 		return wrap;
 	}
@@ -480,7 +483,7 @@ final class ShoppingTab
 		List<ItemPaths.Stop> stops = paths == null ? Collections.emptyList() : paths.shopping(r);
 		if (!stops.isEmpty())
 		{
-			words.add(pathButton(stops.get(0).label(), stops.get(0), ItemPaths.Target.listItem(listId, l.itemId)));
+			words.add(pathButton(stops.get(0).label(), ShopCards.ROW_TEXT, stops.get(0), ItemPaths.Target.listItem(listId, l.itemId)));
 		}
 		JPanel line = itemLine(l.itemId, words);
 		if (!details.isEmpty())
@@ -540,8 +543,8 @@ final class ShoppingTab
 		{
 			return still;
 		}
-		String unknown = Amounts.GAME.of(l.unknownNeed()) + " for " + String.join(", ", unseen) + " ("
-			+ (unseen.size() == 1 ? "shares" : "share") + " no items, may already have them)";
+		// Why they are unknown is said once per list (see warnings), not on every item.
+		String unknown = Amounts.GAME.of(l.unknownNeed()) + " for " + String.join(", ", unseen) + " (unconfirmed)";
 		return still.isEmpty() ? "Need " + unknown : still + ", plus " + unknown;
 	}
 

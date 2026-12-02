@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
 /** What each Shopping line says: one compact line, plain words, details behind a click. */
 public class ShoppingTabTextTest
@@ -57,9 +58,10 @@ public class ShoppingTabTextTest
 	@Test
 	public void aMemberWhoSharesNoItemsIsExplainedNotJudged()
 	{
-		assertEquals("Need 4 more, plus 3 for Tin (shares no items, may already have them)",
-			ShoppingTab.needText(withUnshared(1)));
-		assertEquals("Need 3 for Tin (shares no items, may already have them)", ShoppingTab.needText(withUnshared(5)));
+		assertEquals("Need 4 more, plus 3 for Tin (unconfirmed)", ShoppingTab.needText(withUnshared(1)));
+		assertEquals("Need 3 for Tin (unconfirmed)", ShoppingTab.needText(withUnshared(5)));
+		assertFalse("the explanation is once per list, not per item",
+			ShoppingTab.needText(withUnshared(1)).contains("share"));
 	}
 
 	@Test

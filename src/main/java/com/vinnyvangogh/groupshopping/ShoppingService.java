@@ -32,6 +32,12 @@ final class ShoppingService
 	static final int SHOP_ALERT_INTERVAL_TICKS = 3;
 	/** How often the owner's client closes request items the player now holds (about three seconds). */
 	static final int SEAL_INTERVAL_TICKS = 5;
+	/** The own container that holds the bank; its last-seen counts are kept between sessions. */
+	static final String BANK = "Bank";
+	/** More distinct items than a bank can hold; a saved snapshot is cut here. */
+	static final int MAX_BANK_ITEMS = 5000;
+	/** Most item names one "still missing" chat line lists. */
+	static final int MAX_MISSING_NAMED = 6;
 
 	/** What this reads from the game; client thread only. */
 	interface Game
@@ -93,6 +99,10 @@ final class ShoppingService
 	/** The API caller's {@code ref} while its request runs, echoed on the event it causes. */
 	private String ref = "";
 	private boolean banners = true;
+	/** The bank changed since it was last written. */
+	private boolean bankDirty;
+	/** The bank was just opened: the next tick says once what it still does not hold. */
+	private boolean bankCheck;
 	private int ticksSinceQuests = QUEST_INTERVAL_TICKS;
 	private int ticksSinceShopAlert;
 	private int ticksSinceSeal;
@@ -132,19 +142,58 @@ final class ShoppingService
 			return;
 		}
 		save();
+		// A bank seen before any profile was known belongs to the character who just logged in.
+		boolean adopt = store.profile() == null && own.containsKey(BANK);
 		shopping.clear();
 		String saved = store.open(profile);
 		if (saved != null)
 		{
 			merge(saved);
 		}
+		if (adopt)
+		{
+			bankDirty = true;
+		}
+		else
+		{
+			own.remove(BANK);
+			bankCheck = false;
+			readBank(store.bank());
+		}
 		out.changed();
 	}
 
-	/** Writes the book when it changed. */
+	/** Reads the saved bank snapshot into the own containers; anything unreadable counts as never seen. */
+	private void readBank(String json)
+	{
+		if (json == null)
+		{
+			return;
+		}
+		try
+		{
+			JsonElement e = gson.fromJson(json, JsonElement.class);
+			if (e != null && e.isJsonArray())
+			{
+				own.put(BANK, Collections.unmodifiableMap(ItemCounts.fromJson(e, MAX_BANK_ITEMS)));
+			}
+		}
+		catch (RuntimeException e)
+		{
+			log.debug("unreadable saved bank", e);
+		}
+	}
+
+	/** Writes the book, and the bank snapshot, when they changed. */
 	void save()
 	{
 		store.flush(() -> gson.toJson(shopping.toCache()));
+		Map<Integer, Integer> bank = own.get(BANK);
+		if (bankDirty && bank != null && store.profile() != null)
+		{
+			bankDirty = false;
+			store.saveBank(gson.toJson(ItemCounts.toJson(bank)));
+		}
 	}
 
 	/** Reads saved lists into the book; newest revision of each wins, so reading twice adds nothing. */
@@ -230,12 +279,30 @@ final class ShoppingService
 		if (items == null)
 		{
 			own.remove(where);
+			if (BANK.equals(where))
+			{
+				bankDirty = false;
+				store.saveBank(null);
+			}
 		}
 		else
 		{
 			own.put(where, Collections.unmodifiableMap(new LinkedHashMap<>(items)));
+			bankDirty |= BANK.equals(where);
 		}
 		out.changed();
+	}
+
+	/** The bank interface just opened; client thread. The next tick re-checks what the lists still need. */
+	void bankOpened()
+	{
+		bankCheck = true;
+	}
+
+	/** True once this profile's bank has been seen, now or in an earlier session. */
+	boolean bankSeen()
+	{
+		return own.containsKey(BANK);
 	}
 
 	/** Chat lines for party members' requests; on by default. */
@@ -280,6 +347,11 @@ final class ShoppingService
 	void tick(Game game, WorldPoint at, Consumer<String> tell, boolean shopAlert)
 	{
 		pollQuests(game);
+		if (bankCheck)
+		{
+			bankCheck = false;
+			warnMissing(tell);
+		}
 		if (shopAlert)
 		{
 			shopAlert(at, tell);
@@ -304,6 +376,47 @@ final class ShoppingService
 		ownLevels = game.levels();
 		shopping.ownProgress(me, game.quests(QuestStates.wanted(questData)));
 		resolve(shoppingItemIds());
+	}
+
+	/**
+	 * Once per bank open: what this player's lists still need that the bank, inventory and worn items do not cover.
+	 * Silent when nothing is missing, or when the bank has never been seen (the tab says so instead).
+	 */
+	private void warnMissing(Consumer<String> tell)
+	{
+		String me = self;
+		if (me.isEmpty() || !bankSeen())
+		{
+			return;
+		}
+		List<ShoppingList> lists = shopping.active();
+		if (lists.isEmpty())
+		{
+			return;
+		}
+		List<String> missing = new ArrayList<>();
+		for (ShoppingBoard.Card card : ShoppingBoard.of(lists, inputs()))
+		{
+			for (ShoppingBoard.Row row : card.rows)
+			{
+				for (ShopAllocation.Share s : row.line.shares)
+				{
+					if (!s.unknown && s.shortBy > 0 && GroupMembers.key(s.member).equals(GroupMembers.key(me))
+						&& !missing.contains(row.line.name))
+					{
+						missing.add(row.line.name);
+					}
+				}
+			}
+		}
+		if (missing.isEmpty())
+		{
+			return;
+		}
+		int shown = Math.min(missing.size(), MAX_MISSING_NAMED);
+		String more = missing.size() > shown ? " and " + (missing.size() - shown) + " more" : "";
+		tell.accept("Your bank does not have everything: still missing " + String.join(", ", missing.subList(0, shown))
+			+ more + ".");
 	}
 
 	/** "Shop alert": once per approach to a shop selling something still needed. */
@@ -413,8 +526,10 @@ final class ShoppingService
 	ShoppingBoard.Inputs inputs()
 	{
 		ShoppingSync shop = shopping;
+		// No bank seen yet: what is held is unknown, not zero, so nothing is judged missing.
+		List<GroupSearch.Source> held = bankSeen() ? sources() : Collections.<GroupSearch.Source>emptyList();
 		return new ShoppingBoard.Inputs(questData, presets, shop::progress,
-			ShopAllocation.Holdings.from(sources()), id -> tradeable.getOrDefault(id, false), this::name,
+			ShopAllocation.Holdings.from(held), id -> tradeable.getOrDefault(id, false), this::name,
 			new ShopSources.Viewer(ownLevels, shop.progress(self)));
 	}
 

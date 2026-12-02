@@ -7,6 +7,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
+import javax.swing.ScrollPaneConstants;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
@@ -15,6 +16,9 @@ import net.runelite.client.ui.PluginPanel;
 /**
  * The sidebar panel, "Shopping Run": a title, then solo and group lists and requests ({@link ShoppingTab}). The tab
  * keeps 8px of air on every side, which is what {@link ShopCards#TAB_TEXT} assumes. Swing thread only.
+ *
+ * <p>It never scrolls sideways (Board 2026-11-30): it is not wrapped by {@link PluginPanel}, it scrolls vertically
+ * only, and its body tracks the viewport's width, so whatever is too wide for the sidebar is cut to fit instead.
  */
 final class ShoppingPanel extends PluginPanel
 {
@@ -37,25 +41,53 @@ final class ShoppingPanel extends PluginPanel
 		add(title, BorderLayout.NORTH);
 		body.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		body.setBorder(new EmptyBorder(0, PAD, PAD, PAD));
-		JPanel wrap = new Track();
+		JPanel wrap = new Wrap();
 		wrap.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		wrap.add(body, BorderLayout.NORTH);
-		JScrollPane scroll = new JScrollPane(wrap, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-			JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+		JScrollPane scroll = new JScrollPane(wrap, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setBorder(null);
 		scroll.getVerticalScrollBar().setPreferredSize(new Dimension(PAD, 0));
 		add(scroll, BorderLayout.CENTER);
+	}
+
+	/** Never asks the sidebar for more than its width, whatever is inside. */
+	@Override
+	public Dimension getPreferredSize()
+	{
+		Dimension d = super.getPreferredSize();
+		return new Dimension(Math.min(d.width, PANEL_WIDTH), d.height);
+	}
+
+	/** Redraws only when what is shown changed. */
+	void render(ShoppingTab.View view)
+	{
+		if (!tab.changed(view))
+		{
+			return;
+		}
+		body.removeAll();
+		tab.draw(body, view);
+		body.revalidate();
+		body.repaint();
 	}
 
 	/**
 	 * The scroll view: always exactly the viewport's width, so the widest control can never stretch the tab past the
 	 * sidebar (a plain panel is as wide as its widest child, which pushed buttons off the right edge).
 	 */
-	private static final class Track extends JPanel implements Scrollable
+	private static final class Wrap extends JPanel implements Scrollable
 	{
-		Track()
+		Wrap()
 		{
 			super(new BorderLayout());
+		}
+
+		@Override
+		public Dimension getPreferredSize()
+		{
+			Dimension d = super.getPreferredSize();
+			return new Dimension(Math.min(d.width, PANEL_WIDTH), d.height);
 		}
 
 		@Override
@@ -73,7 +105,7 @@ final class ShoppingPanel extends PluginPanel
 		@Override
 		public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction)
 		{
-			return visible.height;
+			return Math.max(16, visible.height - 16);
 		}
 
 		@Override
@@ -87,18 +119,5 @@ final class ShoppingPanel extends PluginPanel
 		{
 			return false;
 		}
-	}
-
-	/** Redraws only when what is shown changed. */
-	void render(ShoppingTab.View view)
-	{
-		if (!tab.changed(view))
-		{
-			return;
-		}
-		body.removeAll();
-		tab.draw(body, view);
-		body.revalidate();
-		body.repaint();
 	}
 }

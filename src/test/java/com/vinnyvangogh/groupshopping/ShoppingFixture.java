@@ -195,12 +195,18 @@ final class ShoppingFixture
 	/** The same scene in a party ({@code syncing}) or out of one, plus a solo list of this player's own. */
 	static ShoppingTab.View shoppingScene(boolean syncing)
 	{
+		return shoppingScene(syncing, "cox", MOSS);
+	}
+
+	/** The scene with the first list called {@code coxName} and one more party member, {@code extraMember}. */
+	static ShoppingTab.View shoppingScene(boolean syncing, String coxName, String extraMember)
+	{
 		long now = System.currentTimeMillis();
 		com.google.gson.Gson gson = new com.google.gson.Gson();
 		Map<Integer, Integer> cox = items(DRAGON_WARHAMMER, 1, SHARK, 20, PRAYER_POT_4, 10, SUPER_RESTORE_4, 8,
 			COAL, 5);
 		List<ShoppingList> lists = new java.util.ArrayList<>(Arrays.asList(
-			ShoppingList.create("cox", "", Collections.emptyList(), Arrays.asList(SELF, MOSS), cox, MOSS,
+			ShoppingList.create(coxName, "", Collections.emptyList(), Arrays.asList(SELF, MOSS), cox, MOSS,
 				now - 2 * MIN),
 			ShoppingList.create("Ancient Magicks", "ancient-magicks", Collections.emptyList(),
 				Collections.singletonList(SELF), Collections.emptyMap(), MOSS, now - 5 * MIN)));
@@ -228,7 +234,7 @@ final class ShoppingFixture
 		List<RequestBoard.Card> requests = Collections.singletonList(
 			RequestBoard.card(ask, Collections.emptyList(), holdings, ShoppingFixture::name));
 		return new ShoppingTab.View(ShoppingBoard.of(lists, in), presets.presets(),
-			syncing ? Arrays.asList(SELF, MOSS) : Collections.singletonList(SELF), Collections.emptyList(), true,
+			syncing ? (MOSS.equals(extraMember) ? Arrays.asList(SELF, MOSS) : Arrays.asList(SELF, MOSS, extraMember)) : Collections.singletonList(SELF), Collections.emptyList(), true,
 			syncing, requests, SELF, null, "");
 	}
 }

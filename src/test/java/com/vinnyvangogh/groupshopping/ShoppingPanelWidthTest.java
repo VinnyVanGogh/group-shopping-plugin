@@ -71,6 +71,20 @@ public class ShoppingPanelWidthTest
 	}
 
 	@Test
+	public void aLongPathButtonWrapsInsteadOfRunningPastTheEdge()
+	{
+		SwingDriver.onEdt(() ->
+		{
+			String label = "Path to next: Betty's Magic Emporium (Port Sarim) (1 of 3 stops)";
+			javax.swing.JPanel b = ShoppingTab.pathButton(label, ShopCards.CARD_TEXT, () -> { });
+			assertTrue("button " + b.getPreferredSize(), b.getPreferredSize().width <= ShopCards.CARD_TEXT);
+			javax.swing.JPanel r = ShoppingTab.pathButton("Path to: Martin Thwait's Lost and Found", ShopCards.ROW_TEXT,
+				() -> { });
+			assertTrue("row button " + r.getPreferredSize(), r.getPreferredSize().width <= ShopCards.ROW_TEXT);
+		});
+	}
+
+	@Test
 	public void scrollsUpAndDownOnly()
 	{
 		SwingDriver.onEdt(() ->

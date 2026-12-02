@@ -409,7 +409,7 @@ public class RequestsTest
 		assertEquals("Bob and Cat will get it", RequestCards.claimText(row(c, SHARK)));
 		assertEquals("", RequestCards.claimText(row(c, PRAYER)));
 		assertTrue(RequestCards.claimedBy(row(c, SHARK), "cat"));
-		assertEquals("Asked by Alice, " + BoostText.ago(1000, 1000) + ". 0 of 2 done.", RequestCards.byline(c, 1000));
+		assertEquals("Asked by Alice, " + BoostText.ago(1000, 1000) + ".", RequestCards.byline(c, 1000));
 	}
 
 	// ---- Discord ----

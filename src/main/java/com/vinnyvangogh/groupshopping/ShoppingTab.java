@@ -2,7 +2,9 @@ package com.vinnyvangogh.groupshopping;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -11,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -439,10 +442,17 @@ final class ShoppingTab
 	/** A full-width "Path to" button; the whole label is also its tooltip, for long shop names. */
 	static JPanel pathButton(String label, int width, Runnable action)
 	{
-		// HTML text wraps inside the width; a plain label would run past the panel's edge.
-		String html = "<html><div style='width:" + (width - 24) + "px'>" + GroupShoppingPanel.escape(label)
-			+ "</div></html>";
-		JPanel wrap = Ui.wide(Ui.button(html, label, action));
+		// The label is a ShopCards.Wrap, which measures in screen pixels. A CSS "width:Npx" in the button's own HTML
+		// text is read by Swing as about 1.3 screen pixels per px, so the button ran past the panel's edge.
+		JButton button = Ui.button("", label, action);
+		button.setMargin(new Insets(2, 4, 2, 4));
+		Insets in = button.getInsets();
+		ShopCards.Wrap text = new ShopCards.Wrap(label, button.getForeground(), width - in.left - in.right);
+		text.setText("<html><div align='center'>" + GroupShoppingPanel.escape(label) + "</div></html>");
+		button.setLayout(new BorderLayout());
+		button.add(text, BorderLayout.CENTER);
+		button.setPreferredSize(new Dimension(width, text.getPreferredSize().height + in.top + in.bottom));
+		JPanel wrap = Ui.wide(button);
 		wrap.setOpaque(false);
 		return wrap;
 	}

@@ -2,7 +2,9 @@ package com.vinnyvangogh.groupshopping;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -11,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -388,7 +391,7 @@ final class ShoppingTab
 		List<ItemPaths.Stop> tour = paths == null ? Collections.emptyList() : paths.next(c);
 		if (!tour.isEmpty())
 		{
-			box.add(pathButton(nextLabel(tour), tour.get(0), ItemPaths.Target.next(c.list.id)));
+			box.add(pathButton(nextLabel(tour), ShopCards.CARD_TEXT, tour.get(0), ItemPaths.Target.next(c.list.id)));
 			box.add(new ShopCards.Wrap("For: " + String.join(", ", PathStopPlan.supplies(c, tour.get(0), paths)),
 				MUTED, ShopCards.CARD_TEXT));
 		}
@@ -431,15 +434,25 @@ final class ShoppingTab
 		return "Path to next: " + tour.get(0).where() + (tour.size() > 1 ? " (1 of " + tour.size() + " stops)" : "");
 	}
 
-	private JPanel pathButton(String label, ItemPaths.Stop to, ItemPaths.Target why)
+	private JPanel pathButton(String label, int width, ItemPaths.Stop to, ItemPaths.Target why)
 	{
-		return pathButton(label, () -> say(actions.pathTo(why, to)));
+		return pathButton(label, width, () -> say(actions.pathTo(why, to)));
 	}
 
 	/** A full-width "Path to" button; the whole label is also its tooltip, for long shop names. */
-	static JPanel pathButton(String label, Runnable action)
+	static JPanel pathButton(String label, int width, Runnable action)
 	{
-		JPanel wrap = Ui.wide(Ui.button(label, label, action));
+		// The label is a ShopCards.Wrap, which measures in screen pixels. A CSS "width:Npx" in the button's own HTML
+		// text is read by Swing as about 1.3 screen pixels per px, so the button ran past the panel's edge.
+		JButton button = Ui.button("", label, action);
+		button.setMargin(new Insets(2, 4, 2, 4));
+		Insets in = button.getInsets();
+		ShopCards.Wrap text = new ShopCards.Wrap(label, button.getForeground(), width - in.left - in.right);
+		text.setText("<html><div align='center'>" + GroupShoppingPanel.escape(label) + "</div></html>");
+		button.setLayout(new BorderLayout());
+		button.add(text, BorderLayout.CENTER);
+		button.setPreferredSize(new Dimension(width, text.getPreferredSize().height + in.top + in.bottom));
+		JPanel wrap = Ui.wide(button);
 		wrap.setOpaque(false);
 		return wrap;
 	}
@@ -541,7 +554,7 @@ final class ShoppingTab
 		List<ItemPaths.Stop> stops = paths == null ? Collections.emptyList() : paths.shopping(r);
 		if (!stops.isEmpty())
 		{
-			words.add(pathButton(stops.get(0).label(), stops.get(0), ItemPaths.Target.listItem(listId, l.itemId)));
+			words.add(pathButton(stops.get(0).label(), ShopCards.ROW_TEXT, stops.get(0), ItemPaths.Target.listItem(listId, l.itemId)));
 		}
 		JPanel line = itemLine(l.itemId, words);
 		if (!details.isEmpty())
@@ -601,8 +614,8 @@ final class ShoppingTab
 		{
 			return still;
 		}
-		String unknown = Amounts.GAME.of(l.unknownNeed()) + " for " + String.join(", ", unseen) + " ("
-			+ (unseen.size() == 1 ? "shares" : "share") + " no items, may already have them)";
+		// Why they are unknown is said once per list (see warnings), not on every item.
+		String unknown = Amounts.GAME.of(l.unknownNeed()) + " for " + String.join(", ", unseen) + " (unconfirmed)";
 		return still.isEmpty() ? "Need " + unknown : still + ", plus " + unknown;
 	}
 

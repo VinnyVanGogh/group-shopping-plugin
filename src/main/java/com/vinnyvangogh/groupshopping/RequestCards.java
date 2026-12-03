@@ -82,12 +82,11 @@ final class RequestCards
 		return box;
 	}
 
-	/** "Asked by Alice, 5 min ago. 1 of 2 done." or "... Done." */
+	/** "Asked by Alice, 5 min ago." ("... Closed." when closed); progress is in the card header only. */
 	static String byline(RequestBoard.Card c, long now)
 	{
-		String state = c.request.closed ? "Closed." : c.allDone() ? "Done." : c.done() + " of " + c.rows.size()
-			+ " done.";
-		return "Asked by " + c.request.owner + ", " + BoostText.ago(now, c.request.created) + ". " + state;
+		return "Asked by " + c.request.owner + ", " + BoostText.ago(now, c.request.created) + "."
+			+ (c.request.closed ? " Closed." : "");
 	}
 
 	/** "Shark  450 / 500". */
@@ -144,7 +143,7 @@ final class RequestCards
 		{
 			ItemPaths.Stop to = stops.get(0);
 			ItemPaths.Target why = ItemPaths.Target.requestItem(req.id, r.itemId);
-			words.add(ShoppingTab.pathButton(to.label(), () -> say.accept(actions.pathTo(why, to))));
+			words.add(ShoppingTab.pathButton(to.label(), ShopCards.ROW_TEXT, () -> say.accept(actions.pathTo(why, to))));
 		}
 		return tab.itemLine(r.itemId, words);
 	}

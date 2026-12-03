@@ -1,6 +1,6 @@
-# Group Shopping: Plugin Hub readiness
+# Shopping Run: Plugin Hub readiness
 
-Checked 2026-11-29 on branch `staypoint/task-a32c3406` (RUNELITE-592). Group Shopping is now a complete plugin on
+Checked 2026-11-29 on branch `staypoint/task-a32c3406` (RUNELITE-592). Shopping Run is now a complete plugin on
 its own: it keeps its own lists, runs its own party sync and has a public API (`docs/contracts/group-shopping-v2.md`).
 GIM Utilities and Quest Route call it; it needs neither. Nothing was submitted and nobody was contacted.
 
@@ -13,7 +13,7 @@ Legend: **done** = already true, **fixed** = changed in this PR, **BOARD** = onl
 
 | # | Item | State | Evidence |
 | --- | --- | --- | --- |
-| 1 | `runelite-plugin.properties`: `Group Shopping`, author, description with no other plugin named, tags, `plugins=...GroupShoppingPlugin`, `build=standard` | fixed | file at repo root |
+| 1 | `runelite-plugin.properties`: `Shopping Run`, author, description with no other plugin named, tags, `plugins=...GroupShoppingPlugin`, `build=standard` | fixed | file at repo root |
 | 2 | One `@PluginDescriptor` class, package `com.vinnyvangogh.groupshopping`, `internalName = "group-shopping"` | done | `GroupShoppingPlugin` |
 | 3 | `icon.png` | done | at repo root. Owned by the icon run; not touched here. |
 | 4 | Licence at repo root (`LICENSE`) | done | |
@@ -59,20 +59,24 @@ Legend: **done** = already true, **fixed** = changed in this PR, **BOARD** = onl
 
 ## Blockers
 
-1. **Order (Board 2026-11-29):** Group Shopping and Discord Runner go on the Hub first; GIM's split ships after them.
+1. **Order (Board 2026-11-29):** Shopping Run and Discord Runner go on the Hub first; GIM's split ships after them.
 2. **GIM and Quest Route caller changes** are follow-up tasks: until GIM moves to the v2 API, its Gear tab
    "Add to shopping list" / "Ask the group" do nothing here (v1 `add` is no longer read).
 3. **This PR is not merged.** The manifest commit must be the `main` commit that contains it.
+4. **Renamed to Shopping Run (Board 2026-11-30).** Players see "Shopping Run" everywhere. The config group,
+   `internalName` and API source id stay `group-shopping` because GIM Utilities and Quest Route address the plugin by
+   them. The GitHub repo is still `group-shopping-plugin`: the Board renames it (Settings > Rename), and the Hub
+   manifest must use the new URL.
 
 ## In-game test (Board, before submitting)
 
 `./gradlew run`, two clients.
 
-1. Group Shopping alone (no other plugin, no party): make a custom list; it says *Just you, not shared*. Restart the
+1. Shopping Run alone (no other plugin, no party): make a custom list; it says *Just you, not shared*. Restart the
    client: it is still there. Log in on another account: that account has its own lists.
 2. Both clients join one RuneLite party (Party panel, the player's own click). Make a list with *Share with my party*
    ticked on A: it shows on B. Rename it on B: A follows. Remove it: both drop it.
-3. Make a solo list on A and confirm B never sees it; press *Share* and B gets it.
+3. Make a solo list on A and confirm B never sees it; choose *Share with party* from its `...` menu and B gets it.
 4. Make a request on A: B gets a chat line "A made a request...". Claim an item on B: A gets a line. Put the items in
    A's bank: A closes them and both see "done" once.
 5. *Path to* an item with Shortest Path installed; right-click the path stop card, *Stop path*: it clears.

@@ -38,6 +38,7 @@ final class ShoppingService
 	static final int MAX_BANK_ITEMS = 5000;
 	/** Most item names one "still missing" chat line lists. */
 	static final int MAX_MISSING_NAMED = 3;
+	static final long MISSING_REPEAT_MS = 5 * 60_000;
 
 	/** What this reads from the game; client thread only. */
 	interface Game
@@ -103,6 +104,11 @@ final class ShoppingService
 	private boolean bankDirty;
 	/** The bank was just opened: the next tick says once what it still does not hold. */
 	private boolean bankCheck;
+	/** The last shortfall said in chat and when; the same one is not repeated for {@link #MISSING_REPEAT_MS}. */
+	private List<String> saidMissing = Collections.emptyList();
+	private long saidMissingAt;
+	/** Wall clock; a test sets its own. */
+	java.util.function.LongSupplier clock = System::currentTimeMillis;
 	private int ticksSinceQuests = QUEST_INTERVAL_TICKS;
 	private int ticksSinceShopAlert;
 	private int ticksSinceSeal;
@@ -145,6 +151,7 @@ final class ShoppingService
 		// A bank seen before any profile was known belongs to the character who just logged in.
 		boolean adopt = store.profile() == null && own.containsKey(BANK);
 		shopping.clear();
+		saidMissing = Collections.emptyList();
 		String saved = store.open(profile);
 		if (saved != null)
 		{
@@ -392,6 +399,7 @@ final class ShoppingService
 		List<ShoppingList> lists = shopping.active();
 		if (lists.isEmpty())
 		{
+			saidMissing = Collections.emptyList();
 			return;
 		}
 		List<String> missing = new ArrayList<>();
@@ -409,10 +417,17 @@ final class ShoppingService
 				}
 			}
 		}
-		if (missing.isEmpty())
+		long now = clock.getAsLong();
+		// Compared whole and order-free, not just the names the line shows.
+		boolean same = missing.size() == saidMissing.size() && saidMissing.containsAll(missing);
+		if (missing.isEmpty() || same && now - saidMissingAt < MISSING_REPEAT_MS)
 		{
+			// Nothing missing is a change too: the next shortfall is said at once.
+			saidMissing = missing.isEmpty() ? missing : saidMissing;
 			return;
 		}
+		saidMissing = missing;
+		saidMissingAt = now;
 		int shown = Math.min(missing.size(), MAX_MISSING_NAMED);
 		String more = missing.size() > shown ? " and " + (missing.size() - shown) + " more" : "";
 		tell.accept("Bank is missing " + String.join(", ", missing.subList(0, shown)) + more + ".");

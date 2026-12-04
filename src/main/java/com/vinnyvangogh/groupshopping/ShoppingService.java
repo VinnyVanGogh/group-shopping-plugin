@@ -151,6 +151,7 @@ final class ShoppingService
 		// A bank seen before any profile was known belongs to the character who just logged in.
 		boolean adopt = store.profile() == null && own.containsKey(BANK);
 		shopping.clear();
+		saidMissing = Collections.emptyList();
 		String saved = store.open(profile);
 		if (saved != null)
 		{
@@ -398,6 +399,7 @@ final class ShoppingService
 		List<ShoppingList> lists = shopping.active();
 		if (lists.isEmpty())
 		{
+			saidMissing = Collections.emptyList();
 			return;
 		}
 		List<String> missing = new ArrayList<>();

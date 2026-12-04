@@ -156,6 +156,38 @@ public class BankMemoryTest
 	}
 
 	@Test
+	public void noListsOrAnotherCharacterForgetsWhatWasSaid()
+	{
+		StandaloneTest.Prefs prefs = sessionWithGlovesInBank();
+		StandaloneTest.Client again = client(prefs, "p1");
+		List<String> said = new ArrayList<>();
+		again.service.holding("Inventory", Collections.emptyMap());
+		again.service.bankOpened();
+		again.service.holding("Bank", Collections.emptyMap());
+		tick(again, said);
+		assertEquals(1, said.size());
+
+		// The list is removed, the bank opened, and the same list made again: said at once.
+		assertTrue(again.service.removeShoppingList(card(again).list.id));
+		again.service.bankOpened();
+		tick(again, said);
+		again.service.addShoppingList("Gear", "", Collections.emptyList(), Collections.emptyList(), items(GLOVES, 1),
+			true);
+		again.service.bankOpened();
+		tick(again, said);
+		assertEquals(2, said.size());
+
+		// Another character with the same shortfall is told too.
+		again.service.openProfile("p2");
+		again.service.addShoppingList("Gear", "", Collections.emptyList(), Collections.emptyList(), items(GLOVES, 1),
+			true);
+		again.service.holding("Bank", Collections.emptyMap());
+		again.service.bankOpened();
+		tick(again, said);
+		assertEquals(3, said.size());
+	}
+
+	@Test
 	public void openingTheBankThatHasEverythingSaysNothing()
 	{
 		StandaloneTest.Prefs prefs = sessionWithGlovesInBank();

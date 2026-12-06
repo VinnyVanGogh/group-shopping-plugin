@@ -102,7 +102,7 @@ committed data are safe (`LESSONS.md` #7).
 
 *Save as...* validates, then writes `<name>.json` (lower-case, `a-z 0-9 - _`
 only, so a name cannot leave the folder) to
-`.runelite/plugin-data/group-shopping-scenarios/scenarios/`, through the Filepath API.
+`.runelite/plugin-data/shopping-run-scenarios/scenarios/`, through the Filepath API.
 They appear in the *Scenarios* picker after *Reload*. Copy one into
 `src/test/resources/scenarios/` to make it a built-in.
 

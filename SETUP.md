@@ -22,4 +22,4 @@ Filepath API (see `AGENTS.md`, File I/O). Nothing is written anywhere else.
 ## Screenshots
 
 README images live in `docs/images/`. Use placeholder account names
-(`GIM1`, `Member 1`), never a real player's name.
+(`Player 1`, `Member 1`), never a real player's name.

@@ -4,12 +4,15 @@
 party sync. Other plugins (GIM Utilities' Gear tab and request banners, Quest Route's "add this quest's items") are
 callers only. Nothing here needs any other plugin to be installed.
 
-**Transport:** RuneLite `PluginMessage` on the client's `EventBus`, namespace `group-shopping`. No reflection, no shared
-classes, no dependency either way. The bus posts synchronously on the poster's thread; Shopping Run hops to the
-client thread before acting, so a caller must not expect its answer before `eventBus.post` returns.
+**Transport:** RuneLite `PluginMessage` on the client's `EventBus`, namespace `shopping-run`. For one version
+Shopping Run also accepts the previous `group-shopping` namespace as an alias and replies on the namespace the caller
+used (with `source` matching that namespace), so callers can switch in any order. Both `"shopping-run"` and
+`"group-shopping"` are ignored as `source` for loop protection. No reflection, no shared classes, no dependency either
+way. The bus posts synchronously on the poster's thread; Shopping Run hops to the client thread before acting, so a
+caller must not expect its answer before `eventBus.post` returns.
 
-Fixtures for every message below: `src/test/resources/contracts/group-shopping-v2/`, checked by
-`GroupShoppingContractTest` (shape) and `StandaloneTest` (behaviour). A caller's own test should read the same files.
+Fixtures for every message below: `src/test/resources/contracts/shopping-run-v2/`, checked by
+`ShoppingRunContractTest` (shape) and `StandaloneTest` (behaviour). A caller's own test should read the same files.
 
 ## Envelope
 
@@ -18,7 +21,7 @@ Every message's `data` carries:
 | Key | Value |
 |---|---|
 | `v` | `2` |
-| `source` | the sender's id. Shopping Run sends `"group-shopping"`; a caller sends its own (`"gim-utilities"`, `"quest-route"`). A message with `source: "group-shopping"` is never read as a request, so callers cannot loop it. |
+| `source` | the sender's id. Shopping Run sends `"shopping-run"` (or `"group-shopping"` when replying on the legacy alias); a caller sends its own (`"gim-utilities"`, `"quest-route"`). Messages with `source: "shopping-run"` or `source: "group-shopping"` are never read as requests, so callers cannot loop them. |
 | `ref` | optional, a caller's correlation id (at most 64 chars). Echoed on the event or `refused` its request causes. |
 
 Numbers may arrive as `Integer`, `Long` or `Double` (Gson); both sides read any `Number`.
@@ -79,18 +82,20 @@ A solo list is never encoded for the party, and one arriving from the party is d
 
 ## Storage
 
-Lists, requests, claims, history and quest progress are kept in Shopping Run's own config group, `group-shopping`,
-under key `state` per RuneScape profile (`ShoppingStore`). Written at most once per game tick, on a profile switch and
-on shutdown. The panel's open/closed state is `shoppingOpen` per profile, as before.
+Lists, requests, claims, history and quest progress are kept in Shopping Run's own config group, `shoppingrun`,
+under key `state` per RuneScape profile (`ShoppingStore`). On `startUp`, when `shoppingrun` has no user keys yet,
+every global and per-profile key from the previous `group-shopping` group is copied once without deleting the old keys
+(`ConfigMigration`); re-running is a no-op. Written at most once per game tick, on a profile switch and on shutdown.
+The panel's open/closed state is `shoppingOpen` per profile, as before.
 
 ## One-time import (v1)
 
-Version 1 of this namespace was a bridge in which GIM Utilities kept the lists. On the first start with a profile
-whose import has not run, Shopping Run posts the v1 `ready` (`legacy-ready.json`). A GIM Utilities still speaking v1
-answers with `restore` (`legacy-restore.json`); its `cache` is merged in (newest revision of each list wins, so nothing
-duplicates), the profile is marked `imported`, and Shopping Run posts the v1 `bye` (`legacy-bye.json`). A v1 `hello`
-asks again while the import is still due. An empty `restore` also marks the import done. Nothing is said in game.
-Every other v1 message is ignored.
+Version 1 of the old `group-shopping` namespace was a bridge in which GIM Utilities kept the lists. On the first start
+with a profile whose import has not run, Shopping Run posts the v1 `ready` on `group-shopping` (`legacy-ready.json`). A
+GIM Utilities still speaking v1 answers with `restore` (`legacy-restore.json`); its `cache` is merged in (newest
+revision of each list wins, so nothing duplicates), the profile is marked `imported`, and Shopping Run posts the v1
+`bye` on `group-shopping` (`legacy-bye.json`). A v1 `hello` asks again while the import is still due. An empty `restore`
+also marks the import done. Nothing is said in game. Every other v1 message is ignored.
 
 Settings: `shoppingShopAlert` and `overlayPathStop` are copied once from `gimutilities` while ours are unset; their
 values there are only read (`ConfigMigration`).

@@ -1,4 +1,4 @@
-# Group Shopping — research & build brief
+# Shopping Run — research & build brief
 
 The authoritative record of what was decided and why. Findings go **in this
 file**, under the phase that produced them, so nothing has to be re-derived

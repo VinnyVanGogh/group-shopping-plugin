@@ -1,0 +1,22 @@
+{
+  "namespace": "shopping-run",
+  "name": "listChanged",
+  "data": {
+    "v": 2,
+    "source": "shopping-run",
+    "listId": "abc123",
+    "name": "Dragon Slayer I",
+    "solo": true,
+    "removed": false,
+    "action": "added",
+    "by": "Ember",
+    "rev": 1,
+    "preset": "",
+    "members": ["Ember"],
+    "items": {
+      "1540": 1,
+      "1791": 1
+    },
+    "ref": "qr-1"
+  }
+}

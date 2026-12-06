@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import static org.junit.Assert.assertTrue;
 

@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping.scenarios;
+package com.vinnyvangogh.shoppingrun.scenarios;
 
 /**
  * Builds the event one step posts. One per kind; a plugin adds its own with {@link EventKinds#add}.

@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -22,13 +22,13 @@ import java.util.Map;
  */
 final class PerfReport
 {
-	static final String SLUG = "group-shopping";
+	static final String SLUG = "shopping-run";
 
 	private PerfReport()
 	{
 	}
 
-	/** {@code group-shopping perf: tick.snapshot n=100 avg=0.2ms p95=0.4ms max=1.1ms | ...}. */
+	/** {@code shopping-run perf: tick.snapshot n=100 avg=0.2ms p95=0.4ms max=1.1ms | ...}. */
 	static String summaryLine(PerfRecorder recorder)
 	{
 		StringBuilder line = new StringBuilder(SLUG).append(" perf:");

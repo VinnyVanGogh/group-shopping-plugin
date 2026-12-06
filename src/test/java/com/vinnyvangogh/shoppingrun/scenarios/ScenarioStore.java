@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping.scenarios;
+package com.vinnyvangogh.shoppingrun.scenarios;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;

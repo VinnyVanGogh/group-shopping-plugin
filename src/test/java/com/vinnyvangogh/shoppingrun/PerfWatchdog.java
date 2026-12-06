@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;

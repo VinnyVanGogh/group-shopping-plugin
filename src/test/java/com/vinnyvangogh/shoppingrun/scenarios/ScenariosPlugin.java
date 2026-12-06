@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping.scenarios;
+package com.vinnyvangogh.shoppingrun.scenarios;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -25,12 +25,12 @@ import net.runelite.client.ui.NavigationButton;
  *   ExternalPluginManager.loadBuiltin(MyPlugin.class, ScenariosPlugin.class);
  * </pre>
  * No game input is sent and nothing reaches Jagex: an event is only a Java object handed to subscribers. Saved
- * scenarios live in this plugin's own folder, {@code .runelite/plugin-data/group-shopping-scenarios/scenarios}.
+ * scenarios live in this plugin's own folder, {@code .runelite/plugin-data/shopping-run-scenarios/scenarios}.
  */
 @PluginDescriptor(
 	name = "Scenarios (dev)",
 	// Not the plugin's own name: getPluginDirectory() gives this plugin its own folder.
-	internalName = "group-shopping-scenarios",
+	internalName = "shopping-run-scenarios",
 	description = "Posts made-up game events, or pasted JSON, into the developer client",
 	developerPlugin = true
 )

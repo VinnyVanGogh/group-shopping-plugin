@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import net.runelite.api.MenuAction;
 import net.runelite.client.events.OverlayMenuClicked;
@@ -13,7 +13,7 @@ public class PathStopMenuTest
 {
 	private static PathStopOverlay card()
 	{
-		return new PathStopOverlay(new GroupShoppingConfig()
+		return new PathStopOverlay(new ShoppingRunConfig()
 		{
 		}, () -> null);
 	}

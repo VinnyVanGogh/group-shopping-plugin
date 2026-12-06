@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import com.vinnyvangogh.testkit.ui.RuneLiteLook;
 import com.vinnyvangogh.testkit.ui.SwingDriver;

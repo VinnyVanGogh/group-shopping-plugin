@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,8 +16,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * The plugin is "Shopping Run" (Board 2026-11-30). No string literal under src/main, and none of the player-facing
- * files, still says "Group Shopping". The ids stay as they are ({@code group-shopping}, {@code GroupShoppingPlugin}):
- * other plugins address it by them, and they are lower case or one word, so the pattern does not match them.
+ * files, still uses the old display name. Compatibility aliases (such as {@code group-shopping}) are lower case,
+ * so the pattern does not match them.
  */
 public class NoOldNameTextTest
 {
@@ -52,7 +52,7 @@ public class NoOldNameTextTest
 		String props = new String(Files.readAllBytes(Paths.get("runelite-plugin.properties")),
 			StandardCharsets.UTF_8);
 		assertTrue(props, props.contains("displayName=Shopping Run"));
-		assertEquals("Shopping Run", GroupShoppingPlugin.class.getAnnotation(
+		assertEquals("Shopping Run", ShoppingRunPlugin.class.getAnnotation(
 			net.runelite.client.plugins.PluginDescriptor.class).name());
 	}
 

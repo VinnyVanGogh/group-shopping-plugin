@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 /** Sends every measurement to each target, so a rolling window and a whole-run record can both see it. */
 final class PerfFanOut implements PerfProbe.Sink

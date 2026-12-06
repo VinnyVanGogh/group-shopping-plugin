@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import com.google.gson.Gson;
 import java.util.ArrayList;
@@ -16,7 +16,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Group Shopping on its own: no other plugin, lists kept in its own config per RuneScape profile, group lists over
+ * Shopping Run on its own: no other plugin, lists kept in its own config per RuneScape profile, group lists over
  * its own party message, solo lists never leaving the client, the public API round trip and the one-time import.
  */
 public class StandaloneTest
@@ -47,6 +47,7 @@ public class StandaloneTest
 	static final class Client implements ShoppingService.Out
 	{
 		final List<String> party = new ArrayList<>();
+		final List<String> apiNamespaces = new ArrayList<>();
 		final List<String> apiNames = new ArrayList<>();
 		final List<Map<String, Object>> apiData = new ArrayList<>();
 		final List<String> banners = new ArrayList<>();
@@ -66,8 +67,9 @@ public class StandaloneTest
 		}
 
 		@Override
-		public void api(String name, Map<String, Object> data)
+		public void api(String namespace, String name, Map<String, Object> data)
 		{
+			apiNamespaces.add(namespace);
 			apiNames.add(name);
 			apiData.add(data);
 		}
@@ -204,7 +206,7 @@ public class StandaloneTest
 		Client a = new Client("", new Prefs());
 		assertFalse(a.service.addShoppingList("Ropes", "", Collections.emptyList(), Collections.emptyList(),
 			items(954, 1), true));
-		a.service.api(ShoppingApi.CREATE_LIST, GroupShoppingContractTest.incoming("create-list-solo").getData());
+		a.service.api(ShoppingApi.CREATE_LIST, ShoppingRunContractTest.incoming("create-list-solo").getData());
 		assertEquals(ShoppingApi.LOGGED_OUT, a.last(ShoppingApi.REFUSED).get("reason"));
 		assertEquals("qr-1", a.last(ShoppingApi.REFUSED).get("ref"));
 	}
@@ -356,7 +358,7 @@ public class StandaloneTest
 	public void createListAnswersWithListChangedCarryingTheRef()
 	{
 		Client a = new Client(EMBER, new Prefs()).login("p1", false);
-		a.service.api(ShoppingApi.CREATE_LIST, GroupShoppingContractTest.incoming("create-list-solo").getData());
+		a.service.api(ShoppingApi.CREATE_LIST, ShoppingRunContractTest.incoming("create-list-solo").getData());
 		Map<String, Object> e = a.last(ShoppingApi.LIST_CHANGED);
 		assertEquals("qr-1", e.get("ref"));
 		assertEquals(Boolean.TRUE, e.get("solo"));
@@ -370,7 +372,7 @@ public class StandaloneTest
 	{
 		Client a = new Client(EMBER, new Prefs()).login("p1", true, EMBER, MOSS);
 		Client b = new Client(MOSS, new Prefs()).login("p1", true, EMBER, MOSS);
-		a.service.api(ShoppingApi.CREATE_LIST, GroupShoppingContractTest.incoming("create-list-group").getData());
+		a.service.api(ShoppingApi.CREATE_LIST, ShoppingRunContractTest.incoming("create-list-group").getData());
 		assertEquals(Boolean.FALSE, a.last(ShoppingApi.LIST_CHANGED).get("solo"));
 		assertEquals("gear-7", a.last(ShoppingApi.LIST_CHANGED).get("ref"));
 		a.tickTo(b);
@@ -383,7 +385,7 @@ public class StandaloneTest
 	public void addItemsByNameMakesTheListOnceThenAddsToIt()
 	{
 		Client a = new Client(EMBER, new Prefs()).login("p1", false);
-		Map<String, Object> add = GroupShoppingContractTest.incoming("add-items").getData();
+		Map<String, Object> add = ShoppingRunContractTest.incoming("add-items").getData();
 		a.service.api(ShoppingApi.ADD_ITEMS, add);
 		a.service.api(ShoppingApi.ADD_ITEMS, add);
 		assertEquals(1, a.lists().size());
@@ -418,7 +420,7 @@ public class StandaloneTest
 	public void requestAnswersWithRequestMade()
 	{
 		Client a = new Client(EMBER, new Prefs()).login("p1", false);
-		a.service.api(ShoppingApi.REQUEST, GroupShoppingContractTest.incoming("request").getData());
+		a.service.api(ShoppingApi.REQUEST, ShoppingRunContractTest.incoming("request").getData());
 		Map<String, Object> made = a.last(ShoppingApi.REQUEST_MADE);
 		assertEquals("ask-1", made.get("ref"));
 		assertEquals(Boolean.TRUE, made.get("own"));
@@ -426,6 +428,61 @@ public class StandaloneTest
 		// Out of a party nothing is sent.
 		a.tick();
 		assertTrue(a.party.isEmpty());
+	}
+
+	@Test
+	public void newNamespaceRoundTrips()
+	{
+		Client a = new Client(EMBER, new Prefs()).login("p1", false);
+		a.service.api(ShoppingApi.NAMESPACE, ShoppingApi.CREATE_LIST,
+			ShoppingRunContractTest.incoming("create-list-solo").getData());
+		assertEquals(ShoppingApi.NAMESPACE, a.apiNamespaces.get(a.apiNamespaces.size() - 1));
+		assertEquals(ShoppingApi.LIST_CHANGED, a.apiNames.get(a.apiNames.size() - 1));
+		assertEquals(ShoppingApi.SOURCE, a.apiData.get(a.apiData.size() - 1).get("source"));
+		assertEquals("qr-1", a.apiData.get(a.apiData.size() - 1).get("ref"));
+
+		a.service.api(ShoppingApi.NAMESPACE, ShoppingApi.REQUEST,
+			ShoppingRunContractTest.incoming("request").getData());
+		assertEquals(ShoppingApi.NAMESPACE, a.apiNamespaces.get(a.apiNamespaces.size() - 1));
+		assertEquals(ShoppingApi.REQUEST_MADE, a.apiNames.get(a.apiNames.size() - 1));
+		assertEquals(ShoppingApi.SOURCE, a.apiData.get(a.apiData.size() - 1).get("source"));
+		assertEquals("ask-1", a.apiData.get(a.apiData.size() - 1).get("ref"));
+	}
+
+	@Test
+	public void aliasNamespaceGetsAnswersOnTheOldNamespace()
+	{
+		Client a = new Client(EMBER, new Prefs()).login("p1", false);
+		a.service.api(ShoppingApi.LEGACY_NAMESPACE, ShoppingApi.CREATE_LIST,
+			ShoppingRunContractTest.incoming("create-list-solo").getData());
+		assertEquals(ShoppingApi.LEGACY_NAMESPACE, a.apiNamespaces.get(a.apiNamespaces.size() - 1));
+		assertEquals(ShoppingApi.LIST_CHANGED, a.apiNames.get(a.apiNames.size() - 1));
+		assertEquals(ShoppingApi.LEGACY_SOURCE_SELF, a.apiData.get(a.apiData.size() - 1).get("source"));
+		assertEquals("qr-1", a.apiData.get(a.apiData.size() - 1).get("ref"));
+
+		a.service.api(ShoppingApi.LEGACY_NAMESPACE, ShoppingApi.REQUEST,
+			ShoppingRunContractTest.incoming("request").getData());
+		assertEquals(ShoppingApi.LEGACY_NAMESPACE, a.apiNamespaces.get(a.apiNamespaces.size() - 1));
+		assertEquals(ShoppingApi.REQUEST_MADE, a.apiNames.get(a.apiNames.size() - 1));
+		assertEquals(ShoppingApi.LEGACY_SOURCE_SELF, a.apiData.get(a.apiData.size() - 1).get("source"));
+		assertEquals("ask-1", a.apiData.get(a.apiData.size() - 1).get("ref"));
+
+		// A refusal on the alias namespace also answers on the alias namespace.
+		Map<String, Object> bad = new HashMap<>();
+		bad.put("ref", "old-bad");
+		bad.put("name", "Empty");
+		a.service.api(ShoppingApi.LEGACY_NAMESPACE, ShoppingApi.ADD_ITEMS, bad);
+		assertEquals(ShoppingApi.LEGACY_NAMESPACE, a.apiNamespaces.get(a.apiNamespaces.size() - 1));
+		assertEquals(ShoppingApi.REFUSED, a.apiNames.get(a.apiNames.size() - 1));
+		assertEquals(ShoppingApi.LEGACY_SOURCE_SELF, a.apiData.get(a.apiData.size() - 1).get("source"));
+		assertEquals("old-bad", a.apiData.get(a.apiData.size() - 1).get("ref"));
+
+		// Subsequent request on the new namespace answers on the new namespace.
+		a.service.api(ShoppingApi.NAMESPACE, ShoppingApi.ADD_ITEMS,
+			ShoppingRunContractTest.incoming("add-items").getData());
+		assertEquals(ShoppingApi.NAMESPACE, a.apiNamespaces.get(a.apiNamespaces.size() - 1));
+		assertEquals(ShoppingApi.LIST_CHANGED, a.apiNames.get(a.apiNames.size() - 1));
+		assertEquals(ShoppingApi.SOURCE, a.apiData.get(a.apiData.size() - 1).get("source"));
 	}
 
 	// ---- The one-time import ----
@@ -436,7 +493,7 @@ public class StandaloneTest
 		Prefs prefs = new Prefs();
 		Client a = new Client(EMBER, prefs).login("p1", false);
 		assertTrue(a.service.wantsImport());
-		String cache = ShoppingApi.legacyRestore(GroupShoppingContractTest.incoming("legacy-restore").getData());
+		String cache = ShoppingApi.legacyRestore(ShoppingRunContractTest.incoming("legacy-restore").getData());
 		assertTrue(a.service.importLegacy(cache));
 		assertEquals(1, a.lists().size());
 		assertEquals("cox", a.lists().get(0).name);

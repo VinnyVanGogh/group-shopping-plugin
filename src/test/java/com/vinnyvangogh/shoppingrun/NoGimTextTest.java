@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +16,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Group Shopping never names another plugin to the player (Board 2026-11-29): no string literal under src/main says
+ * Shopping Run never names another plugin to the player (Board 2026-11-29): no string literal under src/main says
  * "GIM" or "Group Ironman". Internal ids are lower case ({@code gim-utilities}, {@code gimutilities}) and comments are
  * not read, so the read-only import and the docs may still name it.
  */
@@ -78,6 +78,23 @@ public class NoGimTextTest
 			}
 		}
 		assertEquals("player-facing text names GIM:\n" + String.join("\n", bad), 0, bad.size());
+	}
+
+	@Test
+	public void playerFacingDocsAndTagsNeverMentionGim() throws IOException
+	{
+		Pattern anyGim = Pattern.compile("\\bgim\\b|Group Ironman", Pattern.CASE_INSENSITIVE);
+		for (String file : new String[]{"README.md", "SETUP.md", "runelite-plugin.properties"})
+		{
+			String text = new String(Files.readAllBytes(Paths.get(file)), StandardCharsets.UTF_8);
+			assertEquals(file + " mentions GIM", false, anyGim.matcher(text).find());
+		}
+		String[] tags = ShoppingRunPlugin.class.getAnnotation(
+			net.runelite.client.plugins.PluginDescriptor.class).tags();
+		for (String tag : tags)
+		{
+			assertEquals("PluginDescriptor tag mentions GIM: " + tag, false, anyGim.matcher(tag).find());
+		}
 	}
 
 	@Test

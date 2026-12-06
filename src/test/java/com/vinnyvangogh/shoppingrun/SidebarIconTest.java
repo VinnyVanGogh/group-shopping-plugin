@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -12,7 +12,7 @@ public class SidebarIconTest
 	@Test
 	public void iconResourceLoads()
 	{
-		BufferedImage raw = ImageUtil.loadImageResource(GroupShoppingPlugin.class, "icon.png");
+		BufferedImage raw = ImageUtil.loadImageResource(ShoppingRunPlugin.class, "icon.png");
 		assertNotNull(raw);
 		assertEquals(48, raw.getWidth());
 		assertEquals(48, raw.getHeight());
@@ -21,7 +21,7 @@ public class SidebarIconTest
 	@Test
 	public void sidebarIconIs16x16()
 	{
-		BufferedImage icon = GroupShoppingPlugin.icon();
+		BufferedImage icon = ShoppingRunPlugin.icon();
 		assertNotNull(icon);
 		assertEquals(16, icon.getWidth());
 		assertEquals(16, icon.getHeight());

@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping.scenarios;
+package com.vinnyvangogh.shoppingrun.scenarios;
 
 import java.util.List;
 import net.runelite.api.Item;

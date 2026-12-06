@@ -1,9 +1,9 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import net.runelite.client.RuneLite;
 import net.runelite.client.externalplugins.ExternalPluginManager;
-import com.vinnyvangogh.groupshopping.scenarios.EventKinds;
-import com.vinnyvangogh.groupshopping.scenarios.ScenariosPlugin;
+import com.vinnyvangogh.shoppingrun.scenarios.EventKinds;
+import com.vinnyvangogh.shoppingrun.scenarios.ScenariosPlugin;
 
 /**
  * Launches a developer-mode RuneLite client with this plugin side-loaded,
@@ -14,14 +14,14 @@ import com.vinnyvangogh.groupshopping.scenarios.ScenariosPlugin;
  * loads and nothing else. It lives in src/test, so none of it reaches the
  * Plugin Hub build.
  */
-public class GroupShoppingPluginTest
+public class ShoppingRunPluginTest
 {
 	public static void main(String[] args) throws Exception
 	{
 		// "This plugin only" sends to this plugin on a private bus. A plugin with its own event kinds
 		// passes them instead of EventKinds.core(): ScenariosPlugin.use(MyKinds.kinds(), ...).
-		ScenariosPlugin.use(EventKinds.core(), GroupShoppingPlugin.class);
-		ExternalPluginManager.loadBuiltin(GroupShoppingPlugin.class, ScenariosPlugin.class);
+		ScenariosPlugin.use(EventKinds.core(), ShoppingRunPlugin.class);
+		ExternalPluginManager.loadBuiltin(ShoppingRunPlugin.class, ScenariosPlugin.class);
 		RuneLite.main(args);
 	}
 }

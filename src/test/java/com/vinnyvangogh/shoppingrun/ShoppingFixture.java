@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import com.vinnyvangogh.testkit.ui.SwingDriver;
 import java.awt.image.BufferedImage;

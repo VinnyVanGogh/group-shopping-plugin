@@ -20,7 +20,7 @@ repositories {
 // changed. Bump deliberately, checking:
 //   https://repo.runelite.net/net/runelite/client/maven-metadata.xml
 def runeLiteVersion = '1.13.8'
-def pluginMainClass = 'com.vinnyvangogh.groupshopping.GroupShoppingPluginTest'
+def pluginMainClass = 'com.vinnyvangogh.shoppingrun.ShoppingRunPluginTest'
 
 dependencies {
 	compileOnly group: 'net.runelite', name:'client', version: runeLiteVersion
@@ -38,7 +38,7 @@ dependencies {
 // from runelite-client. Inject them instead. Declaring them here is a
 // Plugin Hub rejection.
 
-group = 'com.vinnyvangogh.groupshopping'
+group = 'com.vinnyvangogh.shoppingrun'
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'

@@ -1,0 +1,8 @@
+{
+  "namespace": "shopping-run",
+  "name": "open",
+  "data": {
+    "v": 2,
+    "source": "gim-utilities"
+  }
+}

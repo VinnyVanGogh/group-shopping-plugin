@@ -6,24 +6,21 @@ Shopping lists for yourself or your party, with requests and Path to stops
 
 ## What it does
 
-<!-- One paragraph. What a player sees, not how it is built. -->
+Shopping Run keeps solo and party shopping lists in a RuneLite side panel. Make custom lists or start from bundled quest presets, track what you already hold across your bank, inventory and worn gear, ask your RuneLite party for items and claim items for each other, get a chat alert when walking near a shop that stocks something a list needs, and use **Path to** stops to route directly to banks, shops and drops.
 
 ## Settings
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| | | |
+| Shop alert | Off | Posts a chat line near a shop selling something a list needs, once per visit |
+| Path stop card | Off | Shows the active **Path to** stop, what to get there and for whom |
+| Request alerts | On | Posts a chat line when a party member makes a request, claims an item or finishes one |
 
 ## Limitations
 
-<!-- Be specific and honest here. This section is the difference between a
-     plugin people trust and one they uninstall after the first surprise.
-     If a number is an estimate rather than a measurement, say so. -->
-
-<!-- Keep this file short: what a player sees, the settings, the limits.
-     Building, setup and anything technical go in SETUP.md. Any walkthrough
-     text here that names a panel section or button should be checked by a
-     test against the code (Combat Vitals: PanelLayoutTest), or it drifts. -->
+- **Party sync** uses RuneLite's Party plugin channel. Shopping Run never joins, leaves or switches a party for you — join a party yourself to share group lists and requests.
+- **Bank counts** are remembered from the last time you opened your bank on that character; changes made outside that client are reflected once you open your bank again.
+- **Path to** delegates route drawing to the Shortest Path plugin when installed and enabled; without it, Shopping Run still shows the stop details without drawing a path.
 
 Building and setup: [SETUP.md](SETUP.md).
 

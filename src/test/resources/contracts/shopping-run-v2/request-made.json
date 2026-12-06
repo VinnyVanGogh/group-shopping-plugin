@@ -1,0 +1,14 @@
+{
+  "namespace": "shopping-run",
+  "name": "requestMade",
+  "data": {
+    "v": 2,
+    "source": "shopping-run",
+    "requestId": "req1",
+    "name": "Fire cape",
+    "member": "Ember",
+    "detail": "50 Shark",
+    "own": true,
+    "ref": "ask-1"
+  }
+}

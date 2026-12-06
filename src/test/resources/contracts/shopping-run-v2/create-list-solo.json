@@ -1,0 +1,16 @@
+{
+  "namespace": "shopping-run",
+  "name": "createList",
+  "data": {
+    "v": 2,
+    "source": "quest-route",
+    "ref": "qr-1",
+    "name": "Dragon Slayer I",
+    "solo": true,
+    "items": {
+      "1540": 1,
+      "1791": 1,
+      "2347": 1
+    }
+  }
+}

@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -59,7 +59,7 @@ final class ShopCards
 
 		Wrap(String text, Color color, int width)
 		{
-			super("<html>" + GroupShoppingPanel.escape(text) + "</html>");
+			super("<html>" + ShoppingRunPanel.escape(text) + "</html>");
 			this.width = width;
 			setFont(FontManager.getRunescapeFont());
 			setForeground(color);
@@ -146,7 +146,7 @@ final class ShopCards
 	{
 		Wrap name = new Wrap(title, done >= total && total > 0 ? DONE : Color.WHITE,
 			actions == null ? CARD_TEXT : CARD_TEXT - MENU_WIDTH);
-		name.setIcon(new GroupShoppingPanel.Arrow(open));
+		name.setIcon(new ShoppingRunPanel.Arrow(open));
 		name.setIconTextGap(4);
 		name.setFont(FontManager.getRunescapeBoldFont());
 		Ui.clickable(name, toggle);
@@ -216,7 +216,7 @@ final class ShopCards
 	/** "▸ 3 done": opens the card's finished items. */
 	static JLabel doneToggle(int count, boolean open, Runnable toggle)
 	{
-		JLabel l = new JLabel(Amounts.GAME.of(count) + " done", new GroupShoppingPanel.Arrow(open), SwingConstants.LEFT);
+		JLabel l = new JLabel(Amounts.GAME.of(count) + " done", new ShoppingRunPanel.Arrow(open), SwingConstants.LEFT);
 		l.setIconTextGap(4);
 		l.setFont(FontManager.getRunescapeFont());
 		l.setForeground(DONE);

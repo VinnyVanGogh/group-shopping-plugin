@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.awt.Color;
 import java.awt.GridLayout;
@@ -44,7 +44,7 @@ final class RequestCards
 		{
 			return;
 		}
-		panel.add(GroupShoppingPanel.section("Requests", cards.size()));
+		panel.add(ShoppingRunPanel.section("Requests", cards.size()));
 		for (RequestBoard.Card c : cards)
 		{
 			panel.add(card(c, self, paths));
@@ -126,7 +126,7 @@ final class RequestCards
 
 	private JPanel row(RequestList req, RequestBoard.Row r, String self, boolean mine, List<ItemPaths.Stop> stops)
 	{
-		JPanel words = new GroupShoppingPanel.Column();
+		JPanel words = new ShoppingRunPanel.Column();
 		words.add(new ShopCards.Wrap(summary(r), r.done() ? DONE : Color.WHITE, ShopCards.ROW_TEXT));
 		words.add(new ShopCards.Bar(Math.min(r.have, r.wanted), r.wanted, ShopCards.ROW_TEXT));
 		words.add(new ShopCards.Wrap(needText(r), r.done() ? DONE : MUTED, ShopCards.ROW_TEXT));

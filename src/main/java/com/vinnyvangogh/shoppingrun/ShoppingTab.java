@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -274,7 +274,7 @@ final class ShoppingTab
 		requestCards.draw(tab, v.requests, v.self, v.paths);
 		if (v.cards.isEmpty() && v.requests.isEmpty())
 		{
-			tab.add(GroupShoppingPanel.section("No shopping lists yet", -1));
+			tab.add(ShoppingRunPanel.section("No shopping lists yet", -1));
 			tab.add(ShopCards.tabText(EMPTY_TEXT, MUTED));
 		}
 		if (bankUnseen(v.cards, v.self))
@@ -306,7 +306,7 @@ final class ShoppingTab
 		{
 			return;
 		}
-		tab.add(GroupShoppingPanel.section(title, shown.size()));
+		tab.add(ShoppingRunPanel.section(title, shown.size()));
 		for (ShoppingBoard.Card c : shown)
 		{
 			tab.add(card(c, v.paths, v.self));
@@ -323,7 +323,7 @@ final class ShoppingTab
 		boolean open = isOpen(ShopFolds.CHANGES);
 		JLabel head = Ui.label(RECENT_CHANGES + " (" + history.size() + ")", FontManager.getRunescapeBoldFont(),
 			ColorScheme.BRAND_ORANGE);
-		head.setIcon(new GroupShoppingPanel.Arrow(open));
+		head.setIcon(new ShoppingRunPanel.Arrow(open));
 		head.setIconTextGap(4);
 		head.setBorder(new EmptyBorder(10, 0, 4, 0));
 		Ui.clickable(head, () -> fold(ShopFolds.CHANGES));
@@ -448,7 +448,7 @@ final class ShoppingTab
 		button.setMargin(new Insets(2, 4, 2, 4));
 		Insets in = button.getInsets();
 		ShopCards.Wrap text = new ShopCards.Wrap(label, button.getForeground(), width - in.left - in.right);
-		text.setText("<html><div align='center'>" + GroupShoppingPanel.escape(label) + "</div></html>");
+		text.setText("<html><div align='center'>" + ShoppingRunPanel.escape(label) + "</div></html>");
 		button.setLayout(new BorderLayout());
 		button.add(text, BorderLayout.CENTER);
 		button.setPreferredSize(new Dimension(width, text.getPreferredSize().height + in.top + in.bottom));
@@ -537,13 +537,13 @@ final class ShoppingTab
 		String key = ShopFolds.item(cardKey, l.itemId);
 		boolean open = isOpen(key);
 		List<String> details = details(r);
-		JPanel words = new GroupShoppingPanel.Column();
+		JPanel words = new ShoppingRunPanel.Column();
 		words.add(new ShopCards.Wrap(summary(l), l.done() ? DONE : Color.WHITE, ShopCards.ROW_TEXT));
 		words.add(new ShopCards.Bar(l.have(), l.totalNeeded(), ShopCards.ROW_TEXT));
 		ShopCards.Wrap need = new ShopCards.Wrap(needText(l), l.done() ? DONE : MUTED, ShopCards.ROW_TEXT);
 		if (!details.isEmpty())
 		{
-			need.setIcon(new GroupShoppingPanel.Arrow(open));
+			need.setIcon(new ShoppingRunPanel.Arrow(open));
 			need.setIconTextGap(4);
 		}
 		words.add(need);
@@ -559,7 +559,7 @@ final class ShoppingTab
 		JPanel line = itemLine(l.itemId, words);
 		if (!details.isEmpty())
 		{
-			line.setToolTipText("<html>" + GroupShoppingPanel.escape(String.join("\n", details)).replace("\n", "<br>")
+			line.setToolTipText("<html>" + ShoppingRunPanel.escape(String.join("\n", details)).replace("\n", "<br>")
 				+ "</html>");
 			Ui.clickable(line, () -> fold(key));
 		}
@@ -721,15 +721,15 @@ final class ShoppingTab
 	/** "New list": kept between redraws so typing survives them. */
 	private final class Form
 	{
-		private final JPanel panel = new GroupShoppingPanel.Column();
+		private final JPanel panel = new ShoppingRunPanel.Column();
 		private final JComboBox<String> kind = new JComboBox<>();
-		private final JPanel picks = new GroupShoppingPanel.Column();
+		private final JPanel picks = new ShoppingRunPanel.Column();
 		private final JTextField name = new HintField("e.g. Slayer prep");
 		private final JTextField query = new HintField("Search tradeable items");
 		private final JComboBox<Hit> hits = new JComboBox<>();
 		private final JSpinner quantity = new JSpinner(new SpinnerNumberModel(1, 1, ShoppingList.MAX_QUANTITY, 1));
-		private final JPanel staged = new GroupShoppingPanel.Column();
-		private final JPanel custom = new GroupShoppingPanel.Column();
+		private final JPanel staged = new ShoppingRunPanel.Column();
+		private final JPanel custom = new ShoppingRunPanel.Column();
 		private final JPanel members = new JPanel();
 		/** Off: a solo list, just this player's and kept on this client. */
 		private final JCheckBox shared = new JCheckBox("Share with my party", false);
@@ -745,7 +745,7 @@ final class ShoppingTab
 
 		Form()
 		{
-			panel.add(GroupShoppingPanel.section("New list", -1));
+			panel.add(ShoppingRunPanel.section("New list", -1));
 			panel.add(fieldLabel("What kind?"));
 			kind.setFont(FontManager.getRunescapeFont());
 			panel.add(kind);

@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 /**
  * The only performance-monitoring code that ships in a Plugin Hub build, and it

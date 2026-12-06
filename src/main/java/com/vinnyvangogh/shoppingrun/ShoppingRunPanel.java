@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.awt.Color;
 import java.awt.Component;
@@ -17,9 +17,9 @@ import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
 /** Swing pieces the Shopping tab is built from: headings, wrapped text, a left-aligned column and a fold arrow. */
-final class GroupShoppingPanel
+final class ShoppingRunPanel
 {
-	private GroupShoppingPanel()
+	private ShoppingRunPanel()
 	{
 	}
 

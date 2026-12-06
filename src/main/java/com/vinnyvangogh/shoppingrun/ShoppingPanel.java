@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -26,7 +26,7 @@ final class ShoppingPanel extends PluginPanel
 	private static final int PAD = 8;
 
 	private final ShoppingTab tab;
-	private final JPanel body = new GroupShoppingPanel.Column();
+	private final JPanel body = new ShoppingRunPanel.Column();
 
 	ShoppingPanel(ShoppingTab tab)
 	{

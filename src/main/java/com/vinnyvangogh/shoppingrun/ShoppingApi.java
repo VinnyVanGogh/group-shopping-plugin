@@ -9,23 +9,29 @@ import java.util.TreeMap;
 import net.runelite.client.events.PluginMessage;
 
 /**
- * Group Shopping's public API (docs/contracts/group-shopping-v2.md): RuneLite {@link PluginMessage}s in the
- * {@code group-shopping} namespace that any plugin may send to open the panel, make a list, add items to one or ask
- * the group for items, and the events this plugin posts back when lists and requests change. Group Shopping owns
+ * Shopping Run's public API (docs/contracts/shopping-run-v2.md): RuneLite {@link PluginMessage}s in the
+ * {@code shopping-run} namespace that any plugin may send to open the panel, make a list, add items to one or ask
+ * the group for items, and the events this plugin posts back when lists and requests change. Shopping Run owns
  * the lists; callers never see its classes, and nothing here uses reflection.
+ *
+ * <p>For one version this plugin also accepts the previous {@code group-shopping} namespace and replies on the
+ * namespace the caller used, with loop protection on both sources.
  *
  * <p>Version 1 of the namespace was a bridge to another plugin that kept the lists. Only the part a one-time import
  * of those saved lists needs is still read ({@link #legacyReady}, {@link #legacyRestore}).
  *
- * <p>The builders and readers are pure and static, so {@code ShoppingApiContractTest} checks each one against the
+ * <p>The builders and readers are pure and static, so {@code ShoppingRunContractTest} checks each one against the
  * contract's fixtures. Any thread: the bus posts synchronously on the caller's thread.
  */
 final class ShoppingApi
 {
-	static final String NAMESPACE = "group-shopping";
+	static final String NAMESPACE = "shopping-run";
+	/** Accepted for one version so callers on the old namespace can switch in any order. */
+	static final String LEGACY_NAMESPACE = "group-shopping";
 	static final int VERSION = 2;
-	/** What this plugin puts in {@code source}; a message carrying it is never read as a request. */
-	static final String SOURCE = "group-shopping";
+	/** What this plugin puts in {@code source}; messages carrying either source are never read as requests. */
+	static final String SOURCE = "shopping-run";
+	static final String LEGACY_SOURCE_SELF = "group-shopping";
 
 	// Requests in.
 	static final String HELLO = "hello";
@@ -76,10 +82,42 @@ final class ShoppingApi
 		LEGACY
 	}
 
+	static boolean isOurNamespace(String namespace)
+	{
+		return NAMESPACE.equals(namespace) || LEGACY_NAMESPACE.equals(namespace);
+	}
+
+	static boolean isOurSource(Object source)
+	{
+		return SOURCE.equals(source) || LEGACY_SOURCE_SELF.equals(source);
+	}
+
+	/** Replies go back on the namespace the caller used (defaulting to {@link #NAMESPACE}). */
+	static String replyNamespace(String incomingNamespace)
+	{
+		return LEGACY_NAMESPACE.equals(incomingNamespace) ? LEGACY_NAMESPACE : NAMESPACE;
+	}
+
+	/** Adjusts {@code source} to match {@code namespace} when replying on the legacy alias. */
+	static Map<String, Object> forNamespace(String namespace, Map<String, Object> data)
+	{
+		if (data == null)
+		{
+			return Collections.emptyMap();
+		}
+		if (LEGACY_NAMESPACE.equals(replyNamespace(namespace)) && SOURCE.equals(data.get("source")))
+		{
+			Map<String, Object> copy = new LinkedHashMap<>(data);
+			copy.put("source", LEGACY_SOURCE_SELF);
+			return copy;
+		}
+		return data;
+	}
+
 	static Kind kind(PluginMessage m)
 	{
 		Map<String, Object> data = m.getData();
-		if (!NAMESPACE.equals(m.getNamespace()) || data == null || SOURCE.equals(data.get("source")))
+		if (!isOurNamespace(m.getNamespace()) || data == null || isOurSource(data.get("source")))
 		{
 			return Kind.IGNORE;
 		}
@@ -310,7 +348,7 @@ final class ShoppingApi
 	{
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("v", LEGACY_VERSION);
-		m.put("source", SOURCE);
+		m.put("source", LEGACY_SOURCE_SELF);
 		m.put("version", version);
 		return m;
 	}
@@ -320,7 +358,7 @@ final class ShoppingApi
 	{
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("v", LEGACY_VERSION);
-		m.put("source", SOURCE);
+		m.put("source", LEGACY_SOURCE_SELF);
 		return m;
 	}
 
@@ -333,6 +371,12 @@ final class ShoppingApi
 
 	static PluginMessage message(String name, Map<String, Object> data)
 	{
-		return new PluginMessage(NAMESPACE, name, data == null ? Collections.emptyMap() : data);
+		return message(NAMESPACE, name, data);
+	}
+
+	static PluginMessage message(String namespace, String name, Map<String, Object> data)
+	{
+		String ns = replyNamespace(namespace);
+		return new PluginMessage(ns, name, forNamespace(ns, data));
 	}
 }

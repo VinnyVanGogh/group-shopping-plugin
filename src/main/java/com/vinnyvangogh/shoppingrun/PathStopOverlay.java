@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -26,10 +26,10 @@ final class PathStopOverlay extends OverlayPanel
 	static final String STOP = "Stop path";
 	static final String TARGET = "Path to";
 
-	private final GroupShoppingConfig config;
+	private final ShoppingRunConfig config;
 	private final Supplier<PathStopPlan> plan;
 
-	PathStopOverlay(GroupShoppingConfig config, Supplier<PathStopPlan> plan)
+	PathStopOverlay(ShoppingRunConfig config, Supplier<PathStopPlan> plan)
 	{
 		this.config = config;
 		this.plan = plan;

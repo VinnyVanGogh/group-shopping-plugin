@@ -1,9 +1,9 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import net.runelite.client.party.messages.PartyMemberMessage;
 
 /**
- * The one message Group Shopping sends over RuneLite Party: a group list, a request, a claim, quest progress or a
+ * The one message Shopping Run sends over RuneLite Party: a group list, a request, a claim, quest progress or a
  * request event, as one versioned JSON string read by {@link ShoppingCodec}.
  *
  * <p>The relay routes by {@code getSimpleName()}, so the class name is the message's type id, shared by every plugin

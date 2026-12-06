@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import com.google.gson.Gson;
 import com.google.inject.Provides;
@@ -33,6 +33,7 @@ import net.runelite.client.chat.ChatMessageBuilder;
 import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.chat.QueuedMessage;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.RuneScapeProfile;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.OverlayMenuClicked;
@@ -56,7 +57,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ImageUtil;
 
 /**
- * Shopping Run (was Group Shopping): solo and group shopping lists, quest presets, requests, "Path to" through Shortest Path, the path
+ * Shopping Run: solo and group shopping lists, quest presets, requests, "Path to" through Shortest Path, the path
  * stop card and the shop alert. A complete plugin on its own: it keeps its lists in its own config group
  * ({@link ShoppingStore}), shares group lists over its own RuneLite Party message ({@link VvgGroupShoppingMessage})
  * once the player has joined a party themselves, and answers other plugins through its public API
@@ -65,12 +66,12 @@ import net.runelite.client.util.ImageUtil;
 @Slf4j
 @PluginDescriptor(
 	name = "Shopping Run",
-	// Frozen like the config group.
+	// Frozen for Plugin Hub identity.
 	internalName = "group-shopping",
 	description = "Shopping lists for yourself or your party, with requests, quest presets and Path to stops",
-	tags = {"shopping", "group", "ironman", "gim", "requests", "path", "party", "quest"}
+	tags = {"shopping", "group", "ironman", "requests", "path", "party", "quest"}
 )
-public class GroupShoppingPlugin extends Plugin
+public class ShoppingRunPlugin extends Plugin
 {
 	/** Sent in {@code started}. */
 	static final String VERSION = "2.0.0";
@@ -83,7 +84,7 @@ public class GroupShoppingPlugin extends Plugin
 	private ClientThread clientThread;
 
 	@Inject
-	private GroupShoppingConfig config;
+	private ShoppingRunConfig config;
 
 	@Inject
 	private ConfigManager configManager;
@@ -133,9 +134,9 @@ public class GroupShoppingPlugin extends Plugin
 	private NavigationButton navButton;
 
 	@Provides
-	GroupShoppingConfig provideConfig(ConfigManager configManager)
+	ShoppingRunConfig provideConfig(ConfigManager configManager)
 	{
-		return configManager.getConfig(GroupShoppingConfig.class);
+		return configManager.getConfig(ShoppingRunConfig.class);
 	}
 
 	@Override
@@ -150,13 +151,13 @@ public class GroupShoppingPlugin extends Plugin
 			@Override
 			public String get(String profile, String key)
 			{
-				return configManager.getConfiguration(GroupShoppingConfig.GROUP, profile, key);
+				return configManager.getConfiguration(ShoppingRunConfig.GROUP, profile, key);
 			}
 
 			@Override
 			public void set(String profile, String key, String value)
 			{
-				configManager.setConfiguration(GroupShoppingConfig.GROUP, profile, key, value);
+				configManager.setConfiguration(ShoppingRunConfig.GROUP, profile, key, value);
 			}
 		});
 		ShoppingService s = new ShoppingService(gson, out(), store);
@@ -178,7 +179,9 @@ public class GroupShoppingPlugin extends Plugin
 		clientToolbar.addNavigation(navButton);
 		executor.execute(s::load);
 		clientThread.invoke(() -> openProfile(s));
-		eventBus.post(ShoppingApi.message(ShoppingApi.STARTED, ShoppingApi.started(VERSION)));
+		eventBus.post(ShoppingApi.message(ShoppingApi.NAMESPACE, ShoppingApi.STARTED, ShoppingApi.started(VERSION)));
+		eventBus.post(ShoppingApi.message(ShoppingApi.LEGACY_NAMESPACE, ShoppingApi.STARTED,
+			ShoppingApi.started(VERSION)));
 		redraw();
 	}
 
@@ -190,7 +193,9 @@ public class GroupShoppingPlugin extends Plugin
 		if (s != null)
 		{
 			s.save();
-			eventBus.post(ShoppingApi.message(ShoppingApi.STOPPING, ShoppingApi.stopping()));
+			eventBus.post(ShoppingApi.message(ShoppingApi.NAMESPACE, ShoppingApi.STOPPING, ShoppingApi.stopping()));
+			eventBus.post(ShoppingApi.message(ShoppingApi.LEGACY_NAMESPACE, ShoppingApi.STOPPING,
+				ShoppingApi.stopping()));
 		}
 		wsClient.unregisterMessage(VvgGroupShoppingMessage.class);
 		partyDataService.unsubscribe(this, PartyDataType.values());
@@ -215,13 +220,83 @@ public class GroupShoppingPlugin extends Plugin
 		panel = null;
 	}
 
-	/** Older Shopping settings, copied in once and only read (contract "Config migration"). */
+	/** Copies keys once from the previous config group, then older Shopping settings read-only. */
 	private void migrateConfig()
 	{
+		ConfigMigration.migrateGroup(ConfigMigration.OLD_GROUP, ShoppingRunConfig.GROUP, new ConfigMigration.Store()
+		{
+			@Override
+			public List<String> globalKeys(String group)
+			{
+				String prefix = group + ".";
+				List<String> keys = new ArrayList<>();
+				List<String> found = configManager.getConfigurationKeys(prefix);
+				if (found != null)
+				{
+					for (String whole : found)
+					{
+						if (whole != null && whole.startsWith(prefix))
+						{
+							keys.add(whole.substring(prefix.length()));
+						}
+					}
+				}
+				return keys;
+			}
+
+			@Override
+			public String getGlobal(String group, String key)
+			{
+				return configManager.getConfiguration(group, key);
+			}
+
+			@Override
+			public void setGlobal(String group, String key, String value)
+			{
+				configManager.setConfiguration(group, key, value);
+			}
+
+			@Override
+			public List<String> profiles()
+			{
+				List<String> out = new ArrayList<>();
+				List<RuneScapeProfile> rs = configManager.getRSProfiles();
+				if (rs != null)
+				{
+					for (RuneScapeProfile p : rs)
+					{
+						if (p != null && p.getKey() != null)
+						{
+							out.add(p.getKey());
+						}
+					}
+				}
+				return out;
+			}
+
+			@Override
+			public List<String> profileKeys(String group, String profile)
+			{
+				List<String> found = configManager.getRSProfileConfigurationKeys(group, profile, "");
+				return found == null ? new ArrayList<>() : found;
+			}
+
+			@Override
+			public String getProfile(String group, String profile, String key)
+			{
+				return configManager.getConfiguration(group, profile, key);
+			}
+
+			@Override
+			public void setProfile(String group, String profile, String key, String value)
+			{
+				configManager.setConfiguration(group, profile, key, value);
+			}
+		});
 		ConfigMigration.copy(ConfigMigration.KEYS,
 			k -> configManager.getConfiguration(ConfigMigration.GIM_GROUP, k),
-			k -> configManager.getConfiguration(GroupShoppingConfig.GROUP, k),
-			(k, v) -> configManager.setConfiguration(GroupShoppingConfig.GROUP, k, v));
+			k -> configManager.getConfiguration(ShoppingRunConfig.GROUP, k),
+			(k, v) -> configManager.setConfiguration(ShoppingRunConfig.GROUP, k, v));
 	}
 
 	/** Client thread: the logged-in character's book, then the one-time import if it has not run for them. */
@@ -240,7 +315,8 @@ public class GroupShoppingPlugin extends Plugin
 	{
 		if (s.wantsImport())
 		{
-			eventBus.post(ShoppingApi.message(ShoppingApi.LEGACY_READY, ShoppingApi.legacyReady(VERSION)));
+			eventBus.post(ShoppingApi.message(ShoppingApi.LEGACY_NAMESPACE, ShoppingApi.LEGACY_READY,
+				ShoppingApi.legacyReady(VERSION)));
 		}
 	}
 
@@ -332,6 +408,7 @@ public class GroupShoppingPlugin extends Plugin
 		}
 		Map<String, Object> data = new HashMap<>(m.getData());
 		String name = m.getName();
+		String namespace = ShoppingApi.replyNamespace(m.getNamespace());
 		// The bus posts on the caller's thread (client, executor or Swing): hop to the client thread.
 		clientThread.invokeLater(() ->
 		{
@@ -347,7 +424,7 @@ public class GroupShoppingPlugin extends Plugin
 			switch (name)
 			{
 				case ShoppingApi.HELLO:
-					eventBus.post(ShoppingApi.message(ShoppingApi.STARTED, ShoppingApi.started(VERSION)));
+					eventBus.post(ShoppingApi.message(namespace, ShoppingApi.STARTED, ShoppingApi.started(VERSION)));
 					break;
 				case ShoppingApi.OPEN:
 					NavigationButton b = navButton;
@@ -357,7 +434,7 @@ public class GroupShoppingPlugin extends Plugin
 					}
 					break;
 				default:
-					s.api(name, data);
+					s.api(namespace, name, data);
 					redraw();
 					break;
 			}
@@ -373,7 +450,8 @@ public class GroupShoppingPlugin extends Plugin
 		}
 		else if (ShoppingApi.LEGACY_RESTORE.equals(name) && s.importLegacy(ShoppingApi.legacyRestore(data)))
 		{
-			eventBus.post(ShoppingApi.message(ShoppingApi.LEGACY_BYE, ShoppingApi.legacyBye()));
+			eventBus.post(ShoppingApi.message(ShoppingApi.LEGACY_NAMESPACE, ShoppingApi.LEGACY_BYE,
+				ShoppingApi.legacyBye()));
 		}
 	}
 
@@ -490,9 +568,9 @@ public class GroupShoppingPlugin extends Plugin
 			}
 
 			@Override
-			public void api(String name, Map<String, Object> data)
+			public void api(String namespace, String name, Map<String, Object> data)
 			{
-				eventBus.post(ShoppingApi.message(name, data));
+				eventBus.post(ShoppingApi.message(namespace, name, data));
 			}
 
 			@Override
@@ -641,7 +719,7 @@ public class GroupShoppingPlugin extends Plugin
 			@Override
 			public String openLists()
 			{
-				String mine = configManager.getRSProfileConfiguration(GroupShoppingConfig.GROUP,
+				String mine = configManager.getRSProfileConfiguration(ShoppingRunConfig.GROUP,
 					ConfigMigration.KEY_OPEN);
 				// The older per-character value, read-only, until this plugin saves its own.
 				return mine != null ? mine
@@ -653,11 +731,11 @@ public class GroupShoppingPlugin extends Plugin
 			{
 				if (keys == null)
 				{
-					configManager.unsetRSProfileConfiguration(GroupShoppingConfig.GROUP, ConfigMigration.KEY_OPEN);
+					configManager.unsetRSProfileConfiguration(ShoppingRunConfig.GROUP, ConfigMigration.KEY_OPEN);
 				}
 				else
 				{
-					configManager.setRSProfileConfiguration(GroupShoppingConfig.GROUP, ConfigMigration.KEY_OPEN,
+					configManager.setRSProfileConfiguration(ShoppingRunConfig.GROUP, ConfigMigration.KEY_OPEN,
 						keys);
 				}
 			}
@@ -726,6 +804,6 @@ public class GroupShoppingPlugin extends Plugin
 	/** The sidebar mark: the packaged icon.png (same art as the Plugin Hub listing), scaled to 16x16. */
 	static BufferedImage icon()
 	{
-		return ImageUtil.resizeImage(ImageUtil.loadImageResource(GroupShoppingPlugin.class, "icon.png"), 16, 16);
+		return ImageUtil.resizeImage(ImageUtil.loadImageResource(ShoppingRunPlugin.class, "icon.png"), 16, 16);
 	}
 }

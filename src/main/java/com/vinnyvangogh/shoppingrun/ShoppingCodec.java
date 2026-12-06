@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -7,9 +7,9 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import static com.vinnyvangogh.groupshopping.GroupCodec.flag;
-import static com.vinnyvangogh.groupshopping.GroupCodec.header;
-import static com.vinnyvangogh.groupshopping.GroupCodec.string;
+import static com.vinnyvangogh.shoppingrun.GroupCodec.flag;
+import static com.vinnyvangogh.shoppingrun.GroupCodec.header;
+import static com.vinnyvangogh.shoppingrun.GroupCodec.string;
 
 /**
  * The Shopping tab's two kinds inside a {@link VvgGroupIronmanMessage}, next

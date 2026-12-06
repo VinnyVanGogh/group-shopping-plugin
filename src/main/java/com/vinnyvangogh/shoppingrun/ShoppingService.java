@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -16,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.coords.WorldPoint;
 
 /**
- * Everything Group Shopping does: solo and group lists and their merge rules ({@link ShoppingSync}), requests and
+ * Everything Shopping Run does: solo and group lists and their merge rules ({@link ShoppingSync}), requests and
  * claims, quest progress, the shop alert and auto-closing request items the player holds. It keeps its own book
  * ({@link ShoppingStore}), sends group lists over its own RuneLite Party message, and answers the public API
  * ({@link ShoppingApi}). No other plugin is needed for any of it.
@@ -59,7 +59,7 @@ final class ShoppingService
 		void party(String payload);
 
 		/** One public API event ({@link ShoppingApi}). */
-		void api(String name, Map<String, Object> data);
+		void api(String namespace, String name, Map<String, Object> data);
 
 		/** One chat line about a party member's request. */
 		void banner(String text);
@@ -97,8 +97,9 @@ final class ShoppingService
 	private volatile List<String> party = Collections.emptyList();
 	private volatile boolean syncing;
 	private volatile Map<String, Integer> ownLevels = Collections.emptyMap();
-	/** The API caller's {@code ref} while its request runs, echoed on the event it causes. */
+	/** The API caller's {@code ref} and namespace while its request runs, echoed on the event it causes. */
 	private String ref = "";
+	private String apiNamespace = ShoppingApi.NAMESPACE;
 	private boolean banners = true;
 	/** The bank changed since it was last written. */
 	private boolean bankDirty;
@@ -123,7 +124,8 @@ final class ShoppingService
 			store.changed();
 			out.changed();
 		});
-		shopping.onList(l -> out.api(ShoppingApi.LIST_CHANGED, ShoppingApi.listChanged(l, ref)));
+		shopping.onList(l -> out.api(apiNamespace, ShoppingApi.LIST_CHANGED,
+			ShoppingApi.forNamespace(apiNamespace, ShoppingApi.listChanged(l, ref))));
 		shopping.onEvent(this::partyEvent);
 	}
 
@@ -686,11 +688,12 @@ final class ShoppingService
 
 	private void api(GroupEvent e, boolean mine)
 	{
+		String ns = mine ? apiNamespace : ShoppingApi.NAMESPACE;
 		String name = ShoppingApi.requestEventName(e);
 		Map<String, Object> m = ShoppingApi.requestEvent(e, mine, mine ? ref : "");
 		if (name != null && m != null)
 		{
-			out.api(name, m);
+			out.api(ns, name, ShoppingApi.forNamespace(ns, m));
 		}
 	}
 
@@ -702,18 +705,27 @@ final class ShoppingService
 	 */
 	void api(String name, Map<String, Object> data)
 	{
+		api(ShoppingApi.NAMESPACE, name, data);
+	}
+
+	/** Same as {@link #api(String, Map)}, replying on the namespace the caller used. */
+	void api(String namespace, String name, Map<String, Object> data)
+	{
+		String ns = ShoppingApi.replyNamespace(namespace);
 		String r = ShoppingApi.ref(data);
+		apiNamespace = ns;
 		ref = r;
 		try
 		{
 			String why = run(name, data);
 			if (why != null)
 			{
-				out.api(ShoppingApi.REFUSED, ShoppingApi.refused(name, why, r));
+				out.api(ns, ShoppingApi.REFUSED, ShoppingApi.forNamespace(ns, ShoppingApi.refused(name, why, r)));
 			}
 		}
 		finally
 		{
+			apiNamespace = ShoppingApi.NAMESPACE;
 			ref = "";
 		}
 	}

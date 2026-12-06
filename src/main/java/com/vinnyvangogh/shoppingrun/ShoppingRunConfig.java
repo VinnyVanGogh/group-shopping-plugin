@@ -1,25 +1,25 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 
 /**
- * Settings for Group Shopping.
+ * Settings for Shopping Run.
  *
  * <p>The group name and every {@code keyName} below are frozen once a version
  * is live on the Plugin Hub: renaming one silently resets that setting for
- * every user who has it. The first two keys keep the names they had in GIM
- * Utilities' Shopping settings, and {@link GroupShoppingPlugin} copies a GIM
- * value in once, read-only, while ours is unset. The lists themselves live
- * here too, per RuneScape profile ({@link ShoppingStore}), never as settings
- * shown on the panel.
+ * every user who has it. On startUp, {@link ShoppingRunPlugin} copies every key
+ * from the previous {@code group-shopping} group once when this group has none,
+ * and falls back to older settings while ours are unset. The lists themselves
+ * live here too, per RuneScape profile ({@link ShoppingStore}), never as
+ * settings shown on the panel.
  */
-@ConfigGroup(GroupShoppingConfig.GROUP)
-public interface GroupShoppingConfig extends Config
+@ConfigGroup(ShoppingRunConfig.GROUP)
+public interface ShoppingRunConfig extends Config
 {
 	/** Frozen. See the class javadoc. */
-	String GROUP = "group-shopping";
+	String GROUP = "shoppingrun";
 	String KEY_SHOP_ALERT = "shoppingShopAlert";
 	String KEY_PATH_STOP = "overlayPathStop";
 	String KEY_REQUEST_BANNERS = "requestBanners";

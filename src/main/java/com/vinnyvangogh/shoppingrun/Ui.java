@@ -1,4 +1,4 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.awt.Color;
 import java.awt.Cursor;
@@ -66,7 +66,7 @@ final class Ui
 	/** An empty card: a dark box with padding, holding a column. */
 	static JPanel card()
 	{
-		JPanel box = new GroupShoppingPanel.Column();
+		JPanel box = new ShoppingRunPanel.Column();
 		box.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		box.setBorder(BorderFactory.createCompoundBorder(new EmptyBorder(0, 0, 6, 0), new EmptyBorder(6, 6, 6, 6)));
 		return box;

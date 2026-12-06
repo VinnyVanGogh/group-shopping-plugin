@@ -1,10 +1,10 @@
-package com.vinnyvangogh.groupshopping;
+package com.vinnyvangogh.shoppingrun;
 
 import java.util.function.Supplier;
 
 /**
  * Where this plugin keeps its lists, requests and claims between sessions: its own config group
- * ({@link GroupShoppingConfig#GROUP}), one entry per RuneScape profile, so each character has its own book. Nothing
+ * ({@link ShoppingRunConfig#GROUP}), one entry per RuneScape profile, so each character has its own book. Nothing
  * here depends on any other plugin.
  *
  * <p>Writes are batched: a change only marks the book, and {@link #flush} (each game tick, on a profile switch and

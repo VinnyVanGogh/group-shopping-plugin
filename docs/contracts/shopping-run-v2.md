@@ -5,8 +5,9 @@ party sync. Other plugins (GIM Utilities' Gear tab and request banners, Quest Ro
 callers only. Nothing here needs any other plugin to be installed.
 
 **Transport:** RuneLite `PluginMessage` on the client's `EventBus`, namespace `shopping-run`. For one version
-Shopping Run also accepts the previous `group-shopping` namespace as an alias and replies on the namespace the caller
-used (with `source` matching that namespace), so callers can switch in any order. Both `"shopping-run"` and
+Shopping Run also accepts the previous `group-shopping` namespace as an alias, replies on the namespace the caller
+used (with `source` matching that namespace), and posts unsolicited events (`started`, `stopping`, and user or party
+`listChanged` / request events) on both namespaces so callers can switch in any order. Both `"shopping-run"` and
 `"group-shopping"` are ignored as `source` for loop protection. No reflection, no shared classes, no dependency either
 way. The bus posts synchronously on the poster's thread; Shopping Run hops to the client thread before acting, so a
 caller must not expect its answer before `eventBus.post` returns.

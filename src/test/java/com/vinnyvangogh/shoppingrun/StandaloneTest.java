@@ -123,6 +123,18 @@ public class StandaloneTest
 			return null;
 		}
 
+		Map<String, Object> last(String namespace, String event)
+		{
+			for (int i = apiNames.size() - 1; i >= 0; i--)
+			{
+				if (apiNamespaces.get(i).equals(namespace) && apiNames.get(i).equals(event))
+				{
+					return apiData.get(i);
+				}
+			}
+			return null;
+		}
+
 		List<ShoppingList> lists()
 		{
 			return service.shopping().active();
@@ -483,6 +495,67 @@ public class StandaloneTest
 		assertEquals(ShoppingApi.NAMESPACE, a.apiNamespaces.get(a.apiNamespaces.size() - 1));
 		assertEquals(ShoppingApi.LIST_CHANGED, a.apiNames.get(a.apiNames.size() - 1));
 		assertEquals(ShoppingApi.SOURCE, a.apiData.get(a.apiData.size() - 1).get("source"));
+	}
+
+	private static void assertOnBothNamespaces(Client c, String event, java.util.function.Consumer<Map<String, Object>> check)
+	{
+		String[][] pairs = {{ShoppingApi.NAMESPACE, ShoppingApi.SOURCE},
+			{ShoppingApi.LEGACY_NAMESPACE, ShoppingApi.LEGACY_SOURCE_SELF}};
+		for (String[] pair : pairs)
+		{
+			Map<String, Object> got = c.last(pair[0], event);
+			assertNotNull(event + " on " + pair[0], got);
+			assertEquals(pair[1], got.get("source"));
+			assertNull(got.get("ref"));
+			check.accept(got);
+		}
+	}
+
+	@Test
+	public void unsolicitedEventsReachSubscribersOnBothNamespaces()
+	{
+		Client a = new Client(EMBER, new Prefs()).login("p1", true, EMBER, MOSS);
+		Client b = new Client(MOSS, new Prefs()).login("p2", true, EMBER, MOSS);
+
+		// User edits a list (unsolicited) -> subscribers on both namespaces get listChanged.
+		a.service.addShoppingList("Raid", "", Collections.emptyList(), Arrays.asList(EMBER, MOSS), items(385, 20),
+			false);
+		assertOnBothNamespaces(a, ShoppingApi.LIST_CHANGED, e -> assertEquals("Raid", e.get("name")));
+
+		// Party list update -> subscribers on both namespaces get listChanged.
+		a.tickTo(b);
+		assertOnBothNamespaces(b, ShoppingApi.LIST_CHANGED, e -> assertEquals("Raid", e.get("name")));
+
+		// User makes a request (unsolicited) and party member receives it -> both namespaces get requestMade.
+		a.service.addRequest("Fire cape", items(385, 50));
+		assertOnBothNamespaces(a, ShoppingApi.REQUEST_MADE, e -> assertEquals(Boolean.TRUE, e.get("own")));
+		a.tickTo(b);
+		assertOnBothNamespaces(b, ShoppingApi.REQUEST_MADE, e ->
+		{
+			assertEquals(Boolean.FALSE, e.get("own"));
+			assertEquals(EMBER, e.get("member"));
+		});
+
+		// Claim (local + party) -> both namespaces get requestClaimed.
+		String reqId = b.service.shopping().requests().get(0).id;
+		assertTrue(b.service.claimRequest(reqId, 385, true));
+		assertOnBothNamespaces(b, ShoppingApi.REQUEST_CLAIMED, e ->
+		{
+			assertEquals(Boolean.TRUE, e.get("own"));
+			assertEquals(385, e.get("itemId"));
+		});
+		b.tickTo(a);
+		assertOnBothNamespaces(a, ShoppingApi.REQUEST_CLAIMED, e ->
+		{
+			assertEquals(Boolean.FALSE, e.get("own"));
+			assertEquals(385, e.get("itemId"));
+		});
+
+		// Request done (local + party) -> both namespaces get requestDone.
+		assertTrue(a.service.closeRequestItem(reqId, 385));
+		assertOnBothNamespaces(a, ShoppingApi.REQUEST_DONE, e -> assertEquals(Boolean.TRUE, e.get("own")));
+		a.tickTo(b);
+		assertOnBothNamespaces(b, ShoppingApi.REQUEST_DONE, e -> assertEquals(Boolean.FALSE, e.get("own")));
 	}
 
 	// ---- The one-time import ----

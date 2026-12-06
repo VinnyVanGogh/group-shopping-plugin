@@ -97,9 +97,9 @@ final class ShoppingService
 	private volatile List<String> party = Collections.emptyList();
 	private volatile boolean syncing;
 	private volatile Map<String, Integer> ownLevels = Collections.emptyMap();
-	/** The API caller's {@code ref} and namespace while its request runs, echoed on the event it causes. */
+	/** The API caller's {@code ref} and namespace while its request runs; {@code apiNamespace} is null when unsolicited. */
 	private String ref = "";
-	private String apiNamespace = ShoppingApi.NAMESPACE;
+	private String apiNamespace;
 	private boolean banners = true;
 	/** The bank changed since it was last written. */
 	private boolean bankDirty;
@@ -124,8 +124,7 @@ final class ShoppingService
 			store.changed();
 			out.changed();
 		});
-		shopping.onList(l -> out.api(apiNamespace, ShoppingApi.LIST_CHANGED,
-			ShoppingApi.forNamespace(apiNamespace, ShoppingApi.listChanged(l, ref))));
+		shopping.onList(l -> emit(apiNamespace, ShoppingApi.LIST_CHANGED, ShoppingApi.listChanged(l, ref)));
 		shopping.onEvent(this::partyEvent);
 	}
 
@@ -688,13 +687,27 @@ final class ShoppingService
 
 	private void api(GroupEvent e, boolean mine)
 	{
-		String ns = mine ? apiNamespace : ShoppingApi.NAMESPACE;
 		String name = ShoppingApi.requestEventName(e);
 		Map<String, Object> m = ShoppingApi.requestEvent(e, mine, mine ? ref : "");
 		if (name != null && m != null)
 		{
-			out.api(ns, name, ShoppingApi.forNamespace(ns, m));
+			emit(mine ? apiNamespace : null, name, m);
 		}
+	}
+
+	/**
+	 * Posts an event on {@code namespace} when replying to a caller's request, or on both the current and legacy
+	 * namespaces when unsolicited so subscribers on either namespace see it.
+	 */
+	private void emit(String namespace, String name, Map<String, Object> data)
+	{
+		if (namespace != null)
+		{
+			out.api(namespace, name, ShoppingApi.forNamespace(namespace, data));
+			return;
+		}
+		out.api(ShoppingApi.NAMESPACE, name, ShoppingApi.forNamespace(ShoppingApi.NAMESPACE, data));
+		out.api(ShoppingApi.LEGACY_NAMESPACE, name, ShoppingApi.forNamespace(ShoppingApi.LEGACY_NAMESPACE, data));
 	}
 
 	// ---- The public API; client thread ----
@@ -725,7 +738,7 @@ final class ShoppingService
 		}
 		finally
 		{
-			apiNamespace = ShoppingApi.NAMESPACE;
+			apiNamespace = null;
 			ref = "";
 		}
 	}

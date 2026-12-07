@@ -66,8 +66,8 @@ import net.runelite.client.util.ImageUtil;
 @Slf4j
 @PluginDescriptor(
 	name = "Shopping Run",
-	// Frozen for Plugin Hub identity.
-	internalName = "group-shopping",
+	// Frozen for Plugin Hub identity; must equal the manifest file name.
+	internalName = "shopping-run",
 	description = "Shopping lists for yourself or your party, with requests, quest presets and Path to stops",
 	tags = {"shopping", "group", "ironman", "requests", "path", "party", "quest"}
 )

@@ -14,7 +14,7 @@ Legend: **done** = already true, **fixed** = changed in this PR, **BOARD** = onl
 | # | Item | State | Evidence |
 | --- | --- | --- | --- |
 | 1 | `runelite-plugin.properties`: `Shopping Run`, author, description with no other plugin named, tags, `plugins=...ShoppingRunPlugin`, `build=standard` | fixed | file at repo root |
-| 2 | One `@PluginDescriptor` class, package `com.vinnyvangogh.shoppingrun`, `internalName = "group-shopping"` | done | `ShoppingRunPlugin` |
+| 2 | One `@PluginDescriptor` class, package `com.vinnyvangogh.shoppingrun`, `internalName = "shopping-run"` | done | `ShoppingRunPlugin` |
 | 3 | `icon.png` | done | at repo root. Owned by the icon run; not touched here. |
 | 4 | Licence at repo root (`LICENSE`) | done | |
 | 5 | Third-party attribution: OSRS Wiki drop table (CC BY-NC-SA), Shortest Path bank tiles (BSD-2) | done | `THIRD_PARTY_NOTICES.md` |
@@ -30,7 +30,7 @@ Legend: **done** = already true, **fixed** = changed in this PR, **BOARD** = onl
 | 15 | Size under the 200k automatic-review limit | done | `python3 tools/tokens.py`: **~53,507** bot estimate (+6,435 vs `origin/main`) |
 | 16 | `./gradlew test` | done (sandbox) | below |
 | 17 | Screenshots / README images | **BOARD** | One shot (`docs/images/panel-open.png`, the new-list panel) is in; a folded panel and a panel with lists are still to take |
-| 18 | Slug `group-shopping` is free in the Hub index | **BOARD** | not checkable offline |
+| 18 | Slug `shopping-run` is free in the Hub index | **BOARD** | not checkable offline |
 | 19 | Repo `VinnyVanGogh/group-shopping-plugin` is public | **BOARD** | not checkable from here |
 | 20 | In-game test | **BOARD** | below |
 
@@ -66,7 +66,7 @@ Legend: **done** = already true, **fixed** = changed in this PR, **BOARD** = onl
 4. **Renamed to Shopping Run (Board 2026-11-30 / 2026-12-03).** Package is `com.vinnyvangogh.shoppingrun`, config
    group is `shoppingrun` (migrated once from `group-shopping`), and the API namespace is `shopping-run` (accepting
    `group-shopping` as a one-version alias so GIM Utilities and Quest Route can switch in any order). `internalName`
-   stays `group-shopping`. The GitHub repo is still `group-shopping-plugin`: the Board renames it (Settings > Rename)
+   is `shopping-run`, the same as the Hub slug. The GitHub repo is still `group-shopping-plugin`: the Board renames it (Settings > Rename)
    after merge, and the Hub manifest must use the new URL.
 
 ## In-game test (Board, before submitting)
@@ -87,7 +87,7 @@ Legend: **done** = already true, **fixed** = changed in this PR, **BOARD** = onl
 
 ## Hub manifest (to use when the Board submits)
 
-File `plugins/group-shopping` in a fork of `runelite/plugin-hub`:
+File `plugins/shopping-run` in a fork of `runelite/plugin-hub`:
 
 ```
 repository=https://github.com/VinnyVanGogh/group-shopping-plugin.git

@@ -4,6 +4,16 @@ Shopping lists for yourself or your party, with requests and Path to stops
 
 ![The Shopping Run panel with no lists yet: pick a kind of list, name it, add items and choose whether to share it with your party](docs/images/panel-open.png)
 
+With lists, requests from your party and a list shared with the party:
+
+![The panel with a party member's request, a shared list and the New list form](docs/images/panel-full.png)
+
+![Requests from party members, expanded: each item shows how many more are needed, with I'll get it and Close item](docs/images/requests-expanded.png)
+
+![Requests and party lists folded down to their titles and item icons](docs/images/panel-lists.png)
+
+![The Path to card: where to go, what to buy and who it is for](docs/images/path-card.png)
+
 ## What it does
 
 Shopping Run keeps solo and party shopping lists in a RuneLite side panel. Make custom lists or start from bundled quest presets, track what you already hold across your bank, inventory and worn gear, ask your RuneLite party for items and claim items for each other, get a chat alert when walking near a shop that stocks something a list needs, and use **Path to** stops to route directly to banks, shops and drops.

@@ -29,7 +29,7 @@ Legend: **done** = already true, **fixed** = changed in this PR, **BOARD** = onl
 | 14 | One-time import of older saved lists, read-only, never duplicates | fixed | `StandaloneTest.theImportRunsOnceAndNeverDuplicates` |
 | 15 | Size under the 200k automatic-review limit | done | `python3 tools/tokens.py`: **~53,507** bot estimate (+6,435 vs `origin/main`) |
 | 16 | `./gradlew test` | done (sandbox) | below |
-| 17 | Screenshots / README images | **BOARD** | `docs/images` is owned by the icon run |
+| 17 | Screenshots / README images | **BOARD** | One shot (`docs/images/panel-open.png`, the new-list panel) is in; a folded panel and a panel with lists are still to take |
 | 18 | Slug `group-shopping` is free in the Hub index | **BOARD** | not checkable offline |
 | 19 | Repo `VinnyVanGogh/group-shopping-plugin` is public | **BOARD** | not checkable from here |
 | 20 | In-game test | **BOARD** | below |

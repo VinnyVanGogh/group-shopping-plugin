@@ -2,7 +2,7 @@
 
 Shopping lists for yourself or your party, with requests and Path to stops
 
-![Shopping Run](docs/images/hero.png)
+![The Shopping Run panel with no lists yet: pick a kind of list, name it, add items and choose whether to share it with your party](docs/images/panel-open.png)
 
 ## What it does
 

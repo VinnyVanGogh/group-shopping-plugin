@@ -5,7 +5,7 @@ notices they had there.
 
 ## Old School RuneScape Wiki: item drops
 
-`src/main/resources/com/vinnyvangogh/groupshopping/item-drops.txt` lists which
+`src/main/resources/com/vinnyvangogh/shoppingrun/item-drops.txt` lists which
 monsters drop some items and at what rate, read from the Old School RuneScape
 Wiki (<https://oldschool.runescape.wiki>, its `dropsline` and `infobox_item`
 data, 2026-11-14). Wiki content is under the Creative Commons
@@ -15,7 +15,7 @@ adaptation of it, shared under the same license.
 
 ## Shortest Path: bank tiles
 
-`src/main/resources/com/vinnyvangogh/groupshopping/banks.tsv` lists one tile
+`src/main/resources/com/vinnyvangogh/shoppingrun/banks.tsv` lists one tile
 per bank with no skill, quest or varbit requirement, taken from Shortest
 Path's `src/main/resources/destinations/game_features/bank.tsv`
 (<https://github.com/Skretzo/shortest-path>, master, read 2026-11-14), and

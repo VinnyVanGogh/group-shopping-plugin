@@ -41,7 +41,7 @@ Everything else (`PerfMonitor`, `PerfWatchdog`, `PerfReport`, ...) is in
 
 `./gradlew run` starts the monitor. Once a minute it logs one line:
 
-    group-shopping perf: tick.snapshot n=100 avg=0.21ms p95=0.40ms max=1.10ms | overlay.main n=3000 ... | gc.pauseMs=12 |
+    shopping-run perf: tick.snapshot n=100 avg=0.21ms p95=0.40ms max=1.10ms | overlay.main n=3000 ... | gc.pauseMs=12 |
 
 and a `BUDGET EXCEEDED` warning when a budget is broken. An event-thread or
 client-thread stall over the limit logs the stuck thread's stack. Sideloaded

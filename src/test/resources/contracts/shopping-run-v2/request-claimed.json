@@ -1,0 +1,14 @@
+{
+  "namespace": "shopping-run",
+  "name": "requestClaimed",
+  "data": {
+    "v": 2,
+    "source": "shopping-run",
+    "requestId": "req1",
+    "name": "Fire cape",
+    "member": "Moss",
+    "detail": "Shark for Ember",
+    "own": false,
+    "itemId": 385
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "namespace": "shopping-run",
+  "name": "refused",
+  "data": {
+    "v": 2,
+    "source": "shopping-run",
+    "request": "createList",
+    "reason": "logged-out",
+    "ref": "qr-1"
+  }
+}

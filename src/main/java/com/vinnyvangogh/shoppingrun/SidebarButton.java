@@ -13,6 +13,8 @@ final class SidebarButton
 	private final BufferedImage icon;
 	private final PluginPanel panel;
 	private NavigationButton button;
+	/** Set by remove(); a late apply() queued before shutDown must not re-add a nav icon. */
+	private boolean closed;
 
 	SidebarButton(ClientToolbar toolbar, String tooltip, BufferedImage icon, PluginPanel panel)
 	{
@@ -22,9 +24,16 @@ final class SidebarButton
 		this.panel = panel;
 	}
 
-	/** Removes the current button, if any, and adds a rebuilt one at this priority. */
+	/**
+	 * Removes the current button, if any, and adds a rebuilt one at this priority.
+	 * Returns null and does nothing once remove() has run.
+	 */
 	synchronized NavigationButton apply(int priority)
 	{
+		if (closed)
+		{
+			return null;
+		}
 		if (button != null)
 		{
 			toolbar.removeNavigation(button);
@@ -44,8 +53,10 @@ final class SidebarButton
 		return button;
 	}
 
+	/** Removes the button for good: later apply() calls are no-ops. */
 	synchronized void remove()
 	{
+		closed = true;
 		if (button != null)
 		{
 			toolbar.removeNavigation(button);

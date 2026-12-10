@@ -4,8 +4,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import java.awt.image.BufferedImage;
 import net.runelite.client.ui.ClientToolbar;
@@ -57,5 +61,28 @@ public class SidebarPositionTest
 
 		sb.remove();
 		assertNull(sb.current());
+	}
+
+	/** Board review #16: onConfigChanged queues apply(); shutDown's remove() can run first. */
+	@Test
+	public void configChangeQueuedBeforeShutdownAddsNoButton()
+	{
+		ClientToolbar toolbar = mock(ClientToolbar.class);
+		PluginPanel panel = mock(PluginPanel.class);
+		BufferedImage icon = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+		SidebarButton sb = new SidebarButton(toolbar, "Shopping Run", icon, panel);
+		NavigationButton first = sb.apply(10);
+
+		// Same capture as ShoppingRunPlugin.onConfigChanged: the lambda holds sb, not the field.
+		Runnable queued = () -> sb.apply(-5);
+		sb.remove();
+		queued.run();
+
+		assertNull(sb.current());
+		assertNull(sb.apply(3));
+		verify(toolbar, times(1)).addNavigation(any(NavigationButton.class));
+		verify(toolbar).addNavigation(first);
+		verify(toolbar).removeNavigation(first);
+		verifyNoMoreInteractions(toolbar);
 	}
 }

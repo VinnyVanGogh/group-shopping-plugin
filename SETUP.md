@@ -19,6 +19,12 @@ Logging in to the developer client uses a Jagex account:
 The plugin keeps its files in its own data directory through RuneLite's
 Filepath API (see `AGENTS.md`, File I/O). Nothing is written anywhere else.
 
+## Sidebar position
+
+`shoppingrun.sidebarPosition` (default 10, range -99 to 99) sets the
+NavigationButton priority. On change the plugin removes the old button and
+adds a rebuilt one with the same panel and icon (`SidebarButton`).
+
 ## Screenshots
 
 README images live in `docs/images/`. Use placeholder account names

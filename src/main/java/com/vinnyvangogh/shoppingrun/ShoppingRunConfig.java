@@ -3,6 +3,7 @@ package com.vinnyvangogh.shoppingrun;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.Range;
 
 /**
  * Settings for Shopping Run.
@@ -23,6 +24,8 @@ public interface ShoppingRunConfig extends Config
 	String KEY_SHOP_ALERT = "shoppingShopAlert";
 	String KEY_PATH_STOP = "overlayPathStop";
 	String KEY_REQUEST_BANNERS = "requestBanners";
+	String KEY_SIDEBAR_POSITION = "sidebarPosition";
+	int DEFAULT_SIDEBAR_POSITION = 10;
 
 	@ConfigItem(
 		keyName = KEY_SHOP_ALERT,
@@ -55,5 +58,17 @@ public interface ShoppingRunConfig extends Config
 	default boolean requestBanners()
 	{
 		return true;
+	}
+
+	@Range(min = -99, max = 99)
+	@ConfigItem(
+		keyName = KEY_SIDEBAR_POSITION,
+		name = "Sidebar position",
+		description = "Where the Shopping Run icon sits in the sidebar. Lower numbers sit higher",
+		position = 3
+	)
+	default int sidebarPosition()
+	{
+		return DEFAULT_SIDEBAR_POSITION;
 	}
 }

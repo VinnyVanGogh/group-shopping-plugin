@@ -33,6 +33,7 @@ import net.runelite.client.chat.ChatMessageBuilder;
 import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.chat.QueuedMessage;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.config.RuneScapeProfile;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
@@ -131,7 +132,7 @@ public class ShoppingRunPlugin extends Plugin
 	private WorldPoint drawnFrom;
 	private PathStopOverlay pathOverlay;
 	private ShoppingPanel panel;
-	private NavigationButton navButton;
+	private volatile SidebarButton sidebar;
 
 	@Provides
 	ShoppingRunConfig provideConfig(ConfigManager configManager)
@@ -170,13 +171,8 @@ public class ShoppingRunPlugin extends Plugin
 		overlayManager.add(pathOverlay);
 		ShoppingTab tab = new ShoppingTab(actions(), itemManager, this::redraw);
 		panel = new ShoppingPanel(tab);
-		navButton = NavigationButton.builder()
-			.tooltip(NAME)
-			.icon(icon())
-			.priority(10)
-			.panel(panel)
-			.build();
-		clientToolbar.addNavigation(navButton);
+		sidebar = new SidebarButton(clientToolbar, NAME, icon(), panel);
+		sidebar.apply(config.sidebarPosition());
 		executor.execute(s::load);
 		clientThread.invoke(() -> openProfile(s));
 		eventBus.post(ShoppingApi.message(ShoppingApi.NAMESPACE, ShoppingApi.STARTED, ShoppingApi.started(VERSION)));
@@ -212,10 +208,10 @@ public class ShoppingRunPlugin extends Plugin
 			overlayManager.remove(pathOverlay);
 			pathOverlay = null;
 		}
-		if (navButton != null)
+		if (sidebar != null)
 		{
-			clientToolbar.removeNavigation(navButton);
-			navButton = null;
+			sidebar.remove();
+			sidebar = null;
 		}
 		panel = null;
 	}
@@ -317,6 +313,21 @@ public class ShoppingRunPlugin extends Plugin
 		{
 			eventBus.post(ShoppingApi.message(ShoppingApi.LEGACY_NAMESPACE, ShoppingApi.LEGACY_READY,
 				ShoppingApi.legacyReady(VERSION)));
+		}
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged e)
+	{
+		if (!ShoppingRunConfig.GROUP.equals(e.getGroup())
+			|| !ShoppingRunConfig.KEY_SIDEBAR_POSITION.equals(e.getKey()))
+		{
+			return;
+		}
+		SidebarButton sb = sidebar;
+		if (sb != null)
+		{
+			SwingUtilities.invokeLater(() -> sb.apply(config.sidebarPosition()));
 		}
 	}
 
@@ -427,7 +438,8 @@ public class ShoppingRunPlugin extends Plugin
 					eventBus.post(ShoppingApi.message(namespace, ShoppingApi.STARTED, ShoppingApi.started(VERSION)));
 					break;
 				case ShoppingApi.OPEN:
-					NavigationButton b = navButton;
+					SidebarButton sb = sidebar;
+					NavigationButton b = sb == null ? null : sb.current();
 					if (b != null)
 					{
 						SwingUtilities.invokeLater(() -> clientToolbar.openPanel(b));

@@ -21,9 +21,9 @@ Filepath API (see `AGENTS.md`, File I/O). Nothing is written anywhere else.
 
 ## Sidebar position
 
-`shoppingrun.sidebarPosition` (default 10, range -99 to 99) sets the
-NavigationButton priority. On change the plugin removes the old button and
-adds a rebuilt one with the same panel and icon (`SidebarButton`).
+There is no setting for it. The NavigationButton priority is fixed at 10
+(`SidebarButton`); players reorder the icon by dragging it in RuneLite. A
+leftover `shoppingrun.sidebarPosition` value in an old config is ignored.
 
 ## Screenshots
 

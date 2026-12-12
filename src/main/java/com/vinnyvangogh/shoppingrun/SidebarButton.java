@@ -5,16 +5,19 @@ import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.PluginPanel;
 
-/** Owns the sidebar button so its priority can change while the panel and icon stay the same. */
+/**
+ * Owns the sidebar button. The priority is fixed: players reorder sidebar icons by dragging them
+ * in RuneLite, so there is no setting for it.
+ */
 final class SidebarButton
 {
+	static final int PRIORITY = 10;
+
 	private final ClientToolbar toolbar;
 	private final String tooltip;
 	private final BufferedImage icon;
 	private final PluginPanel panel;
 	private NavigationButton button;
-	/** Set by remove(); a late apply() queued before shutDown must not re-add a nav icon. */
-	private boolean closed;
 
 	SidebarButton(ClientToolbar toolbar, String tooltip, BufferedImage icon, PluginPanel panel)
 	{
@@ -24,27 +27,19 @@ final class SidebarButton
 		this.panel = panel;
 	}
 
-	/**
-	 * Removes the current button, if any, and adds a rebuilt one at this priority.
-	 * Returns null and does nothing once remove() has run.
-	 */
-	synchronized NavigationButton apply(int priority)
+	/** Adds the button once; a second call returns the existing one. */
+	synchronized NavigationButton place()
 	{
-		if (closed)
+		if (button == null)
 		{
-			return null;
+			button = NavigationButton.builder()
+				.tooltip(tooltip)
+				.icon(icon)
+				.priority(PRIORITY)
+				.panel(panel)
+				.build();
+			toolbar.addNavigation(button);
 		}
-		if (button != null)
-		{
-			toolbar.removeNavigation(button);
-		}
-		button = NavigationButton.builder()
-			.tooltip(tooltip)
-			.icon(icon)
-			.priority(priority)
-			.panel(panel)
-			.build();
-		toolbar.addNavigation(button);
 		return button;
 	}
 
@@ -53,10 +48,8 @@ final class SidebarButton
 		return button;
 	}
 
-	/** Removes the button for good: later apply() calls are no-ops. */
 	synchronized void remove()
 	{
-		closed = true;
 		if (button != null)
 		{
 			toolbar.removeNavigation(button);

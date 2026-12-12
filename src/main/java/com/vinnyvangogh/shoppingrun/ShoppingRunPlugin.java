@@ -33,7 +33,6 @@ import net.runelite.client.chat.ChatMessageBuilder;
 import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.chat.QueuedMessage;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.config.RuneScapeProfile;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
@@ -172,7 +171,7 @@ public class ShoppingRunPlugin extends Plugin
 		ShoppingTab tab = new ShoppingTab(actions(), itemManager, this::redraw);
 		panel = new ShoppingPanel(tab);
 		sidebar = new SidebarButton(clientToolbar, NAME, icon(), panel);
-		sidebar.apply(config.sidebarPosition());
+		sidebar.place();
 		executor.execute(s::load);
 		clientThread.invoke(() -> openProfile(s));
 		eventBus.post(ShoppingApi.message(ShoppingApi.NAMESPACE, ShoppingApi.STARTED, ShoppingApi.started(VERSION)));
@@ -313,21 +312,6 @@ public class ShoppingRunPlugin extends Plugin
 		{
 			eventBus.post(ShoppingApi.message(ShoppingApi.LEGACY_NAMESPACE, ShoppingApi.LEGACY_READY,
 				ShoppingApi.legacyReady(VERSION)));
-		}
-	}
-
-	@Subscribe
-	public void onConfigChanged(ConfigChanged e)
-	{
-		if (!ShoppingRunConfig.GROUP.equals(e.getGroup())
-			|| !ShoppingRunConfig.KEY_SIDEBAR_POSITION.equals(e.getKey()))
-		{
-			return;
-		}
-		SidebarButton sb = sidebar;
-		if (sb != null)
-		{
-			SwingUtilities.invokeLater(() -> sb.apply(config.sidebarPosition()));
 		}
 	}
 

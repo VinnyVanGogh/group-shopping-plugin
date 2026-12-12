@@ -25,7 +25,6 @@ Shopping Run keeps solo and party shopping lists in a RuneLite side panel. Make 
 | Shop alert | Off | Posts a chat line near a shop selling something a list needs, once per visit |
 | Path stop card | Off | Shows the active **Path to** stop, what to get there and for whom |
 | Request alerts | On | Posts a chat line when a party member makes a request, claims an item or finishes one |
-| Sidebar position (`shoppingrun.sidebarPosition`) | 10 | Where the icon sits in the sidebar, -99 to 99. Lower numbers sit higher; changes apply at once |
 
 ## Limitations
 
